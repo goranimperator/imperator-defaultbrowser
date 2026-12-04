@@ -9,6 +9,10 @@
   own row; click one and it takes over http and https.
 </p>
 
+<p align="center">
+  <img src="Resources/Screenshot.png" width="354" alt="The menu bar panel listing Safari, Google Chrome and Firefox, each with a switch. Google Chrome's switch is on, in brand red.">
+</p>
+
 ## Requirements
 
 Requires macOS 14 or later, Apple silicon. Built and tested on macOS 27 only; older versions are
@@ -40,7 +44,7 @@ There is no Dock icon. The app lives in the menu bar behind a globe glyph.
 ## Use
 
 Click the globe in the menu bar. The panel lists every installed browser, one per row, each with
-a switch on the right. The current default is filled in brand red with its switch on. Click any
+a switch on the right. The switch that is on, in brand red, marks the current default. Click any
 other row and it becomes the default browser for http and https. LaunchServices needs a couple of
 seconds to propagate the change; the row updates straight away and the app verifies in the
 background.
@@ -62,8 +66,9 @@ the system's own menu bar panels have neither. The numbers behind that live in
   Rows can also be moved from the keyboard: VoiceOver exposes **Move Up** and **Move Down** on
   every row.
 
-Every row in that window except the current default carries a **Set as default** action, so the
-switch can be made from there too.
+Every row in that window carries the same switch as the panel, and here it is live: turn one on
+and that browser becomes the default. It cannot be turned off, because macOS always has a default
+browser.
 
 ## Permissions
 
@@ -220,7 +225,7 @@ Run `make verify` first, and confirm the two manual gates still hold.
 | `Sources/DefaultBrowser/Services/SelfTest.swift` | Assertions over the pure logic, run by `--self-test` |
 | `Sources/DefaultBrowser/Services/LayoutProbe.swift` | Rendered row geometry, run by `--measure-row` |
 | `Sources/DefaultBrowser/Views/` | SwiftUI: panel content, row, settings window, About panel |
-| `Resources/` | `Info.plist`, `AppIcon.icns`, and the `AppIcon.png` this README shows |
+| `Resources/` | `Info.plist`, `AppIcon.icns`, and the `AppIcon.png` and `Screenshot.png` this README shows |
 | `tools/` | The gate oracles behind `GATES.md` |
 
 A SwiftPM executable with no dependencies. `LSUIElement` is true, so there is no Dock icon; the
