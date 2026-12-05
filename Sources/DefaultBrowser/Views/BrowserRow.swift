@@ -16,6 +16,12 @@ struct BrowserRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
+            // Brand book 7.18: the affordance for a row that can be dragged. The
+            // drag itself is the list's gesture on the whole row, not on this.
+            DragGrip()
+                .foregroundStyle(Color.gray)
+                .help("Drag to reorder")
+
             Image(nsImage: browser.icon)
                 .resizable()
                 .interpolation(.high)

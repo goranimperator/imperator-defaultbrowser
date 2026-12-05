@@ -43,6 +43,13 @@ if CommandLine.arguments.contains("--measure-row") {
     exit(MainActor.assumeIsolated { LayoutProbe.measureRow() })
 }
 
+if CommandLine.arguments.contains("--measure-panel") {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.prohibited)
+    app.appearance = NSAppearance(named: .darkAqua)
+    exit(MainActor.assumeIsolated { LayoutProbe.measurePanel() })
+}
+
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 

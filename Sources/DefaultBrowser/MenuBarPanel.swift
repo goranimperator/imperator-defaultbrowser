@@ -111,6 +111,23 @@ final class MenuBarPanel: NSPanel {
 
     var isShown: Bool { isVisible }
 
+    /// Re-measures an open panel after its content changed height: an accordion
+    /// opened, an error banner arrived, the list gained a row.
+    ///
+    /// The window keeps its top edge where it is and grows or shrinks at the
+    /// bottom, which is the way the system's own panels resize, and it does so
+    /// instantly. Animating it would leave the window jumping to its full height
+    /// while the rows inside are still fading in, so the panel stands open around
+    /// an empty gap. A closed panel measures itself in `show(from:)` instead.
+    func layoutChanged() {
+        guard isVisible else { return }
+        let height = contentHeight?() ?? host.fittingSize.height
+        guard abs(height - contentLayoutRect.height) > 0.5 else { return }
+        let top = frame.maxY
+        setContentSize(NSSize(width: frame.width, height: height))
+        setFrameTopLeftPoint(NSPoint(x: frame.minX, y: top))
+    }
+
     /// Show under the menu bar button, centred on it.
     func show(from button: NSStatusBarButton) {
         guard let buttonWindow = button.window else { return }

@@ -7,23 +7,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: MenuBarPanel!
 
     private var store: BrowserStore!
-    private var settingsWindow: NSWindow?
+    private let panelState = PanelState()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Brand book §15.2: the name appears in the process list too.
         ProcessInfo.processInfo.setValue("Imperator DefaultBrowser", forKey: "processName")
 
-        store = BrowserStore()
-        store.refresh()
+        // `--drag-probe` runs the real panel against fixed fake browsers and a
+        // recorder in place of the switch, so a scripted drag cannot change the
+        // system's default browser or the user's saved order.
+        let dragProbe = CommandLine.arguments.contains("--drag-probe")
+        if dragProbe {
+            store = BrowserStore(browsers: DragProbe.browsers)
+            store.switcher = { browser in
+                DragProbe.switchRequests.append(browser.bundleID)
+                return nil
+            }
+        } else {
+            store = BrowserStore()
+            store.refresh()
+        }
 
         setupStatusItem()
         setupPopover()
         setupMainMenu()
 
-        // Handy for a fresh install and for scripted checks: open straight into
-        // Settings instead of making the user find the status item first.
-        if CommandLine.arguments.contains("--settings") {
-            showSettingsWindow()
+        // The daily check for a newer release. It also makes the checker the
+        // notification delegate, which is what lets a click on the notification
+        // open the release page. Nothing is asked of the user until there is an
+        // update to report.
+        UpdateChecker.shared.start()
+
+        // The panel opens at launch, so a script can capture and measure it. The
+        // status item cannot be clicked from outside without Accessibility access,
+        // which left the real panel the one surface no check could reach.
+        //
+        // Delayed because a status item has no position until the menu bar has
+        // laid it out: opened straight from here the panel anchors to the
+        // button's pre-layout frame and lands at the bottom of the screen.
+        if CommandLine.arguments.contains("--open-panel") {
+            // `--expand-updates` opens UPDATES too, which is closed until there is
+            // news and so otherwise hides the status line a script wants to read.
+            if CommandLine.arguments.contains("--expand-updates") {
+                panelState.updatesExpanded = true
+            }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                self?.showPopover()
+            }
+        }
+
+        if dragProbe {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard let self else { return }
+                self.showPopover()
+                try? await Task.sleep(for: .milliseconds(400))
+                exit(await DragProbe.run(panel: self.panel, store: self.store, panelState: self.panelState))
+            }
         }
 
         // Brand book 6.1's click-outside dismissal lives in MenuBarPanel now,
@@ -48,20 +89,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onSwitched: { [weak self] in
                 MainActor.assumeIsolated { self?.closePopover() }
             },
-            onOpenSettings: { [weak self] in
-                MainActor.assumeIsolated {
-                    self?.closePopover()
-                    self?.showSettingsWindow()
-                }
+            onLayoutChanged: { [weak self] in
+                MainActor.assumeIsolated { self?.panel.layoutChanged() }
             }
         )
         .environment(store)
+        .environment(panelState)
 
         // A MenuBarPanel rather than an NSPopover. macOS 27 draws its own menu
         // bar panels as plain rounded rectangles: a 17.50 pt corner, no arrow
         // and no animation, measured off Control Centre's Wi-Fi panel. An
         // NSPopover draws none of that and exposes none of it for adjustment.
-        panel = MenuBarPanel(content: contentView, width: 340)
+        panel = MenuBarPanel(content: contentView, width: PopoverContentView.panelWidth)
         // The height is computed rather than taken from SwiftUI's fitting size,
         // the same way MenuBarFolders computes its grid, so the panel never
         // opens clipped.
@@ -69,7 +108,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return 0 }
             return PopoverContentView.totalHeight(
                 browserCount: self.store.browsers.count,
-                hasError: self.store.errorMessage != nil
+                hasError: self.store.errorMessage != nil,
+                updatesExpanded: self.panelState.updatesExpanded
             )
         }
     }
@@ -83,12 +123,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             withTitle: "About Imperator DefaultBrowser",
             action: #selector(showAbout),
             keyEquivalent: ""
-        )
-        appMenu.addItem(.separator())
-        appMenu.addItem(
-            withTitle: "Settings...",
-            action: #selector(showSettings),
-            keyEquivalent: ","
         )
         appMenu.addItem(.separator())
         appMenu.addItem(
@@ -109,38 +143,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AboutPanel.show()
     }
 
-    @objc private func showSettings() {
-        showSettingsWindow()
-    }
-
-    /// Brand book §6.4. The settings window owns the rescan button and the browser
-    /// order; the popover stays a one-click switcher.
-    private func showSettingsWindow() {
-        if let existing = settingsWindow {
-            existing.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-
-        store.refresh()
-
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: SettingsView.windowSize),
-            styleMask: [.titled, .closable, .resizable, .miniaturizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "Imperator DefaultBrowser"
-        window.contentView = NSHostingView(rootView: SettingsView().environment(store))
-        window.setFrameAutosaveName("SettingsWindow")
-        window.isReleasedWhenClosed = false
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-
-        settingsWindow = window
-    }
-
     @objc private func togglePopover() {
         if panel.isShown {
             closePopover()
@@ -154,6 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The default handler can change from System Settings or from a browser's own
         // prompt while this app sits idle, so rescan every time the popover opens.
         store.refresh()
+        panelState.panelOpened()
         panel.show(from: button)
         NSApp.activate(ignoringOtherApps: true)
     }

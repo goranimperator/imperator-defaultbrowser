@@ -39,7 +39,28 @@ final class BrowserStore {
     /// switch starts, so two polls cannot both write `errorMessage`.
     @ObservationIgnored private var confirmationTask: Task<Void, Never>?
 
+    /// What actually changes the system default. A property so the drag probe can
+    /// replace it with a recorder: the one thing a drag must never do is switch the
+    /// default browser, and testing that against the real setter would switch it.
+    @ObservationIgnored var switcher: (Browser) async -> Error? = { await BrowserService.makeDefault($0) }
+
+    /// A store built around fixed browsers has nothing to rescan.
+    @ObservationIgnored private let usesFixedBrowsers: Bool
+
+    init() {
+        usesFixedBrowsers = false
+    }
+
+    /// A store around fixed browsers, for the layout probe, the drag probe and the
+    /// self-test, which need more rows than this machine has browsers, and rows
+    /// that stay where they are put when the panel opens and rescans.
+    init(browsers: [Browser]) {
+        usesFixedBrowsers = true
+        self.browsers = browsers
+    }
+
     func refresh() {
+        guard !usesFixedBrowsers else { return }
         browsers = BrowserOrderStore.apply(customOrder, to: BrowserService.installedBrowsers())
         defaultBundleID = BrowserService.currentDefaultBundleID()
     }
@@ -96,7 +117,7 @@ final class BrowserStore {
         defaultBundleID = browser.bundleID
 
         Task {
-            let error = await BrowserService.makeDefault(browser)
+            let error = await switcher(browser)
             isSwitching = false
 
             if let error {

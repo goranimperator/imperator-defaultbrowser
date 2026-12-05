@@ -5,17 +5,28 @@ import SwiftUI
 /// divider, footer with Open at Login on the left and actions on the right.
 struct PopoverContentView: View {
     @Environment(BrowserStore.self) private var store
+    @Environment(PanelState.self) private var panelState
 
     /// Runs once a switch is accepted so the popover can close itself.
     let onSwitched: () -> Void
 
-    /// Opens the settings window, which owns the rescan button and the browser order.
-    let onOpenSettings: () -> Void
+    /// Tells the window the content changed height, so an open panel re-measures.
+    let onLayoutChanged: () -> Void
+
+    /// The update checker's status, read here so a change redraws the band. A
+    /// closure so the layout probe can render the panel in any status.
+    var updateStatus: () -> UpdateChecker.Status = { UpdateChecker.shared.status }
 
     // The popover is sized from these constants rather than from SwiftUI's own
     // measurement, the same way MenuBarFolders sizes its grid popover.
+    static let panelWidth: CGFloat = 340
     static let headerHeight: CGFloat = 40
-    static let footerHeight: CGFloat = 36
+    /// 24pt for the footer switch's full layout box plus the 10pt of padding above
+    /// and below it, which is what every Imperator footer measures. Not the text's
+    /// height: the footer is as tall as its tallest item, and that is the switch.
+    /// `tools/verify-panel-layout.mjs` renders this footer next to the brandbook's
+    /// own and fails if the two heights differ, or if this constant is wrong.
+    static let footerHeight: CGFloat = 44
     static let listPadding: CGFloat = 8
     /// Rows carry a hover fill, so they need enough air between them for the
     /// highlight to read as one row rather than bleeding into its neighbour.
@@ -26,16 +37,32 @@ struct PopoverContentView: View {
     /// Two lines of caption text plus padding.
     static let errorBannerHeight: CGFloat = 52
 
-    static func listHeight(browserCount: Int) -> CGFloat {
-        guard browserCount > 0 else { return emptyStateHeight }
+    /// The rows laid end to end with their gaps and the padding around them,
+    /// before the cap. The list positions its rows by hand inside a container of
+    /// exactly this height.
+    static func listContentHeight(browserCount: Int) -> CGFloat {
+        guard browserCount > 0 else { return 0 }
         let rows = CGFloat(browserCount) * BrowserRow.height
-        let gaps = CGFloat(max(browserCount - 1, 0)) * rowSpacing
-        return min(rows + gaps + listPadding * 2, maxListHeight)
+        let gaps = CGFloat(browserCount - 1) * rowSpacing
+        return rows + gaps + listPadding * 2
     }
 
-    static func totalHeight(browserCount: Int, hasError: Bool) -> CGFloat {
+    static func listHeight(browserCount: Int) -> CGFloat {
+        guard browserCount > 0 else { return emptyStateHeight }
+        return min(listContentHeight(browserCount: browserCount), maxListHeight)
+    }
+
+    static func totalHeight(browserCount: Int, hasError: Bool, updatesExpanded: Bool) -> CGFloat {
         let error = hasError ? errorBannerHeight + 1 : 0
-        return headerHeight + 1 + listHeight(browserCount: browserCount) + error + 1 + footerHeight
+        let updates = 1 + (updatesExpanded ? UpdatesBand.expandedHeight : UpdatesBand.collapsedHeight)
+        return headerHeight + 1 + listHeight(browserCount: browserCount) + error + updates + 1 + footerHeight
+    }
+
+    /// What decides the window's height, so a change in any of it re-measures.
+    private struct LayoutKey: Equatable {
+        let browserCount: Int
+        let hasError: Bool
+        let updatesExpanded: Bool
     }
 
     var body: some View {
@@ -44,17 +71,27 @@ struct PopoverContentView: View {
             Divider()
             content
             Divider()
-            footer
+            UpdatesBand(status: updateStatus(), onLayoutChanged: onLayoutChanged)
+            Divider()
+            PanelFooter()
         }
-        .frame(width: 340)
+        .frame(width: Self.panelWidth)
         .background(Color.black.opacity(0.15))
+        .onChange(of: LayoutKey(
+            browserCount: store.browsers.count,
+            hasError: store.errorMessage != nil,
+            updatesExpanded: panelState.updatesExpanded
+        )) { _, _ in
+            onLayoutChanged()
+        }
     }
 
     private var header: some View {
         HStack {
-            Image(nsImage: GlobeIcon.statusBarImage(size: 14))
+            // Brand book 9.1: the app's own glyph, 16pt, template rendered.
+            Image(nsImage: GlobeIcon.statusBarImage(size: 16))
                 .renderingMode(.template)
-                .frame(width: 14, height: 14)
+                .frame(width: 16, height: 16)
             Text("Imperator DefaultBrowser")
                 .font(.headline)
             Spacer()
@@ -77,26 +114,15 @@ struct PopoverContentView: View {
         }
     }
 
-    /// Brand book §7.14: popover lists are a ScrollView plus LazyVStack, not a List.
+    /// Brand book 7.14 and 7.18: a ScrollView of rows positioned by hand, so they
+    /// can be lifted and slid. Not a `List`, and not a `LazyVStack`, which would
+    /// lay the rows out where a drag cannot move them.
     private var browserList: some View {
-        ScrollView {
-            LazyVStack(spacing: Self.rowSpacing) {
-                ForEach(store.browsers) { browser in
-                    BrowserRow(
-                        browser: browser,
-                        isDefault: store.isDefault(browser)
-                    ) {
-                        store.makeDefault(browser, onSuccess: onSwitched)
-                    }
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, Self.listPadding)
-        }
-        .frame(height: Self.listHeight(browserCount: store.browsers.count))
-        .disabled(store.isSwitching)
-        .opacity(store.isSwitching ? 0.5 : 1.0)
-        .animation(.easeInOut(duration: 0.2), value: store.isSwitching)
+        BrowserList(onSwitched: onSwitched)
+            .frame(height: Self.listHeight(browserCount: store.browsers.count))
+            .disabled(store.isSwitching)
+            .opacity(store.isSwitching ? 0.5 : 1.0)
+            .animation(.easeInOut(duration: 0.2), value: store.isSwitching)
     }
 
     /// Brand book §7.11.
@@ -133,19 +159,20 @@ struct PopoverContentView: View {
         .padding(.horizontal, 16)
         .frame(height: Self.errorBannerHeight)
     }
+}
 
-    private var footer: some View {
+/// Brand book 9.2: Open at Login on the left, the actions on the right, 16pt
+/// across and 10pt above and below. Its own view so the layout gate can render it
+/// alone and compare it with the brandbook's footer.
+///
+/// No Settings button: this app has no settings window. The browser order is
+/// reordered in the panel and the update check lives in the UPDATES band, which is
+/// where brand book 7.4 puts it for an app without one.
+struct PanelFooter: View {
+    var body: some View {
         HStack {
             LaunchAtLoginToggle()
             Spacer()
-            // Brand book §9.2 settings button.
-            HoverButton(action: onOpenSettings) {
-                HStack(spacing: 4) {
-                    Image(systemName: "gear")
-                    Text("Settings")
-                }
-                .font(.caption)
-            }
             HoverButton(action: { AboutPanel.show() }) {
                 Text("About")
                     .font(.caption)

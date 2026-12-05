@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 /// Assertions over the pure logic the app depends on, run by `--self-test`.
 ///
@@ -138,6 +139,53 @@ enum SelfTest {
             !BrowserService.declaresWebSchemes(urlTypes: [["CFBundleURLName": "Web"]]),
             "a URL type with no schemes is not a browser"
         )
+
+        // The update check's version comparison. A string comparison puts 1.0.10
+        // before 1.0.9, which would hide every release past the ninth patch.
+        // These six are the ones UPDATE-CHECKER.md names, plus the two ways a
+        // version string can be short or garbage.
+        for (candidate, current, expected) in [
+            ("1.0.10", "1.0.9", true),
+            ("1.0.9", "1.0.10", false),
+            ("1.0.9", "1.0.9", false),
+            ("1.1", "1.0.9", true),
+            ("1.0", "1.0.0", false),
+            ("2.0.0", "1.9.9", true),
+            ("1.0.0", "1.0", false),
+            ("abc", "1.0.0", false),
+        ] {
+            expect(
+                UpdateChecker.isNewer(candidate, than: current) == expected,
+                "isNewer(\(candidate), than: \(current)) should be \(expected)"
+            )
+        }
+
+        // Where a dragged row lands. Rows are 32pt in a 38pt pitch, the first
+        // centred at 24, in a list of four.
+        let slot = { (center: CGFloat) in
+            ReorderMath.slot(forRowCenter: center, firstCenter: 24, pitch: 38, count: 4)
+        }
+        expect(slot(24) == 0, "a row resting on the first centre belongs in slot 0")
+        expect(slot(24 + 18) == 0, "a row just under halfway to the next slot stays put")
+        expect(slot(24 + 20) == 1, "a row past halfway to the next slot takes it")
+        expect(slot(24 + 38 * 3) == 3, "a row on the last centre belongs in the last slot")
+        expect(slot(10_000) == 3, "a row dragged far below the list clamps to the last slot")
+        expect(slot(-10_000) == 0, "a row dragged far above the list clamps to the first slot")
+        expect(
+            ReorderMath.slot(forRowCenter: 5, firstCenter: 24, pitch: 38, count: 0) == 0,
+            "an empty list has only slot 0, and no crash"
+        )
+
+        let order = ["a", "b", "c", "d"]
+        expect(ReorderMath.moved(order, "a", to: 2) == ["b", "c", "a", "d"], "moving a to slot 2")
+        expect(ReorderMath.moved(order, "d", to: 0) == ["d", "a", "b", "c"], "moving d to slot 0")
+        expect(ReorderMath.moved(order, "b", to: 1) == order, "moving a row to its own slot changes nothing")
+        expect(ReorderMath.moved(order, "a", to: 99) == ["b", "c", "d", "a"], "a slot past the end clamps to the end")
+        expect(ReorderMath.moved(order, "z", to: 1) == order, "an item not in the order is left alone")
+        expect(ReorderMath.stepped(order, "c", by: 1) == ["a", "b", "d", "c"], "Move Down steps one slot")
+        expect(ReorderMath.stepped(order, "b", by: -1) == ["b", "a", "c", "d"], "Move Up steps one slot")
+        expect(ReorderMath.stepped(order, "a", by: -1) == order, "Move Up off the top does nothing")
+        expect(ReorderMath.stepped(order, "d", by: 1) == order, "Move Down off the bottom does nothing")
 
         for failure in failures {
             print("FAIL \(failure)")

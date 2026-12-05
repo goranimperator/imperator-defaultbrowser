@@ -71,6 +71,85 @@ enum LayoutProbe {
         return 0
     }
 
+    /// Heights of the whole panel and of its footer, for `--measure-panel`.
+    ///
+    /// Two comparisons, both against something the app does not control:
+    ///
+    /// - Our footer against the brandbook's own, copied literally below from
+    ///   sections 7.2, 9.2 and 18.3. "The footer looks wrong" is a claim about
+    ///   every Imperator panel, so the reference is the template they all share
+    ///   rather than a number typed into this app.
+    /// - The panel height the app computes against the height SwiftUI actually
+    ///   lays out. The panel is sized from constants, so a constant that drifts
+    ///   from the layout opens the panel clipped or with a gap, and nothing else
+    ///   would notice.
+    static func measurePanel() -> Int32 {
+        let width = PopoverContentView.panelWidth
+
+        func fittingHeight<V: View>(_ view: V) -> CGFloat {
+            let host = NSHostingView(rootView: view.frame(width: width))
+            host.frame = NSRect(x: 0, y: 0, width: width, height: 1000)
+            host.layoutSubtreeIfNeeded()
+            return host.fittingSize.height
+        }
+
+        let ours = fittingHeight(PanelFooter())
+        let reference = fittingHeight(BrandbookFooter())
+        print("footer height: \(fmt(ours))")
+        print("brandbook footer height: \(fmt(reference))")
+        print("footerHeight constant: \(fmt(PopoverContentView.footerHeight))")
+
+        // The whole panel, in every state that changes its height. Fixed browsers
+        // rather than this machine's, so a 12-row list that scrolls is measured
+        // here too, and the answer does not depend on what is installed.
+        func browsers(_ count: Int) -> [Browser] {
+            (0..<count).map {
+                Browser(
+                    bundleID: "com.example.probe\($0)",
+                    name: "Probe Browser \($0)",
+                    url: URL(fileURLWithPath: "/Applications/Probe\($0).app")
+                )
+            }
+        }
+
+        let sampleRelease = UpdateChecker.Release(
+            version: "9.9.9",
+            page: URL(string: "https://github.com/goranimperator/imperator-defaultbrowser/releases/tag/v9.9.9")!
+        )
+        let cases: [(count: Int, expanded: Bool, error: Bool, status: UpdateChecker.Status, name: String)] = [
+            (1, false, false, .idle, "idle"), (1, true, false, .idle, "idle"),
+            (3, false, false, .idle, "idle"), (3, true, false, .idle, "idle"),
+            (3, false, true, .idle, "idle"), (3, true, true, .idle, "idle"),
+            (9, false, false, .idle, "idle"), (9, true, false, .idle, "idle"),
+            (12, false, false, .idle, "idle"), (12, true, true, .idle, "idle"),
+            (3, true, false, .available(sampleRelease), "available"),
+            (3, false, false, .available(sampleRelease), "available"),
+            (3, true, false, .checking, "checking"),
+            (3, true, false, .failed, "failed"),
+        ]
+
+        for c in cases {
+            let store = BrowserStore(browsers: browsers(c.count))
+            if c.error { store.errorMessage = "Could not switch to Probe Browser 0: probe." }
+            let state = PanelState()
+            state.updatesExpanded = c.expanded
+            let view = PopoverContentView(onSwitched: {}, onLayoutChanged: {}, updateStatus: { c.status })
+                .environment(store)
+                .environment(state)
+            let computed = PopoverContentView.totalHeight(
+                browserCount: c.count, hasError: c.error, updatesExpanded: c.expanded
+            )
+            let laid = fittingHeight(view)
+            print(
+                "panel case browsers=\(c.count) expanded=\(c.expanded ? 1 : 0) error=\(c.error ? 1 : 0) " +
+                "status=\(c.name) computed=\(fmt(computed)) laid=\(fmt(laid))"
+            )
+        }
+
+        print("MEASURE_PANEL_OK")
+        return 0
+    }
+
     /// Alpha painted behind the row, sampled at the vertical middle of the left
     /// padding: inside the row's frame, left of the icon, so only a background
     /// can put anything there. A rounded rectangle fill covers this point; its
@@ -104,5 +183,49 @@ enum LayoutProbe {
 
     private static func fmt(_ value: CGFloat) -> String {
         String(format: "%.2f", Double(value))
+    }
+}
+
+/// The brandbook's footer, copied literally: `LaunchAtLoginToggle` from section
+/// 7.2 with its unframed `Toggle`, in the `HStack` and padding of sections 9.2 and
+/// 18.3. Not shared with the app on purpose: the point is to compare against the
+/// template, not against our own code. Nothing in here is ours to restyle.
+private struct BrandbookLaunchAtLoginToggle: View {
+    @State private var isEnabled = false
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Open at Login")
+                .font(.caption)
+            Toggle("", isOn: $isEnabled)
+                .toggleStyle(.switch)
+                .scaleEffect(0.55)
+                .tint(AppColors.brand)
+                .labelsHidden()
+        }
+        .opacity(isHovered ? 1.0 : 0.45)
+        .onHover { isHovered = $0 }
+    }
+}
+
+private struct BrandbookFooter: View {
+    var body: some View {
+        HStack {
+            BrandbookLaunchAtLoginToggle()
+            Spacer()
+            HoverButton(action: {}) {
+                HStack(spacing: 4) {
+                    Image(systemName: "gear")
+                    Text("Settings")
+                }
+                .font(.caption)
+            }
+            HoverButton(action: {}) {
+                Text("Quit").font(.caption)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
     }
 }

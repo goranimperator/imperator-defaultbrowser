@@ -4,6 +4,11 @@ import Foundation
 /// identifiers. Stored next to where the other Imperator apps keep their state.
 enum BrowserOrderStore {
     private static var directory: URL {
+        // A probe points this at a scratch directory so that it exercises the real
+        // save and load without touching the order the user has saved.
+        if let scratch = ProcessInfo.processInfo.environment["IMPERATOR_STATE_DIR"], !scratch.isEmpty {
+            return URL(fileURLWithPath: scratch, isDirectory: true)
+        }
         let support = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support", isDirectory: true)
