@@ -54,31 +54,45 @@ macOS 27 actually draws in the menu bar. There is no arrow and no open or close 
 the system's own menu bar panels have neither. The numbers behind that live in
 [`MenuBarPanel.swift`](Sources/DefaultBrowser/MenuBarPanel.swift).
 
-**Settings** in the footer opens a window with two controls:
+**Reordering.** Drag a row to put the browsers in the order you want. The row you grab lifts and
+follows the pointer while the others slide out of its way, so the drop only confirms what is already
+on screen. The order is saved to `~/Library/Application Support/ImperatorDefaultBrowser/order.json`.
+Right-click the list and choose **Reset Order** to go back to alphabetical. Rows can also be moved
+from the keyboard: VoiceOver exposes **Move Up** and **Move Down** on every row.
 
-- **Scan for Browsers**: ask macOS again which browsers are installed, after installing or
-  removing one.
-- **Browser Order**: drag the rows into the order you want the menu bar list to use. The row you
-  grab lifts and follows the pointer while the others slide out of its way, so the drop only
-  confirms what is already on screen. **Reset Order** goes back to alphabetical. The order is
-  saved to `~/Library/Application Support/ImperatorDefaultBrowser/order.json`.
+A drag never changes the default browser. Only a click does.
 
-  Rows can also be moved from the keyboard: VoiceOver exposes **Move Up** and **Move Down** on
-  every row.
+There is no Settings window. The panel rescans every time it opens, so there is no button for that
+either.
 
-Every row in that window carries the same switch as the panel, and here it is live: turn one on
-and that browser becomes the default. It cannot be turned off, because macOS always has a default
-browser.
+**Updates.** Once a day the app asks GitHub whether a newer release is out. The **UPDATES** band
+above the footer holds the switch for that check and a **Check Now** button, and stays closed until
+there is something to report: when a newer version turns up it opens by itself and shows
+**Download**, which opens the release page. There is one macOS notification per version too.
 
-## Permissions
+Updating is still by hand. The app is not notarized, so a downloaded update meets Gatekeeper exactly
+like the first install did: choose **Done**, then run the `xattr` command from Install again. Type
+it rather than pasting it from a chat window, because a pasted line can come out with curly quotes
+and `xattr` then answers "No such file".
 
-None. The app requests no Accessibility, Input Monitoring, or Automation grants, and declares no
-`NSUsage` keys. It asks LaunchServices which apps handle http and https, reads their bundles for
-names and icons, and asks LaunchServices to change the handler.
+## Permissions and network
 
-The one system integration is **Open at Login** in the panel footer. It calls
-`SMAppService.mainApp.register()`, which adds the app to Login Items in System Settings. Turning the
-toggle off unregisters it.
+No Accessibility, Input Monitoring, or Automation grants, and no `NSUsage` keys. The app asks
+LaunchServices which apps handle http and https, reads their bundles for names and icons, and asks
+LaunchServices to change the handler.
+
+**Network: one request a day.** The update check is one `GET` to
+`api.github.com/repos/goranimperator/imperator-defaultbrowser/releases/latest`. It sends nothing but
+the app's name and version, as the `User-Agent` GitHub requires. No telemetry, no analytics, nothing
+about you. Turn it off with the switch in the **UPDATES** band. **Check Now** still runs with the
+switch off, because pressing it is an explicit request. A link from the response is only opened if
+it is an `https://github.com` page.
+
+**Notifications.** macOS asks for permission the first time there is an update to report, never at
+launch. Say no and nothing is lost: the **UPDATES** band still opens itself and shows the update.
+
+**Open at Login** in the panel footer calls `SMAppService.mainApp.register()`, which adds the app to
+Login Items in System Settings. Turning the toggle off unregisters it.
 
 ## What counts as a browser
 
@@ -132,9 +146,10 @@ make verify
 Runs every runnable acceptance gate from [GATES.md](GATES.md): code signature, browser discovery,
 default detection, ordering, brand book compliance, launch smoke test, app icon, pure-logic
 self-test, repository hygiene, the packaged release, the SDK stamp, the reorder gesture, the
-rendered row geometry and the Swift 6 settings. It quits any running instance first, because the
-launch smoke test needs the field clear. Two gates are deliberately manual, the live
-default-browser switch because it mutates a real system setting, and the rendered UI.
+rendered row geometry, the panel's layout against the brandbook's, a scripted drag through the real
+panel, the update checker's contract and the Swift 6 settings. It quits any running instance first,
+because the launch smoke test needs the field clear. Two gates are deliberately manual, the live
+default-browser switch because it mutates a real system setting, and how the rendered UI looks.
 
 The same gates with their recorded evidence, through the ledger:
 
@@ -165,16 +180,32 @@ The binary carries a few headless flags the checks use, and they are handy on th
 ```
 
 ```bash
-open -n "build/Imperator DefaultBrowser.app" --args --settings
+"build/Imperator DefaultBrowser.app/Contents/MacOS/DefaultBrowser" --measure-panel
+```
+
+```bash
+IMPERATOR_STATE_DIR=/tmp/imperator-probe "build/Imperator DefaultBrowser.app/Contents/MacOS/DefaultBrowser" --drag-probe
+```
+
+```bash
+open -n "build/Imperator DefaultBrowser.app" --args --open-panel
 ```
 
 `--set-default` has to run from inside the signed bundle so LaunchServices sees a real app identity,
 and it changes a real system setting. `--self-test` reads and changes nothing.
 
-`--measure-row` renders one popover row offscreen and prints the switch's geometry. Run it from the
-bundled binary rather than `.build/release`: AppKit draws the generation of a control named by the
-sdk field in `LC_BUILD_VERSION`, which only `make build` stamps, and the switch is a different size
-under each.
+`--open-panel` opens the panel a second after launch, so a script can capture it: the status item
+cannot be clicked from outside without Accessibility access.
+
+`--drag-probe` posts a real drag and a real click into the real panel and checks that the drag
+reorders and saves, that it never switches the default, and that a plain click does. It runs against
+four fake browsers, a recorder in place of the switch, and the scratch directory in
+`IMPERATOR_STATE_DIR`, so it cannot touch your default browser or your saved order.
+
+`--measure-row` and `--measure-panel` render the real views offscreen and print their geometry.
+Run them from the bundled binary rather than `.build/release`: AppKit draws the generation of a
+control named by the sdk field in `LC_BUILD_VERSION`, which only `make build` stamps, and the
+switch is a different size under each.
 
 ## Release
 
@@ -212,7 +243,7 @@ Run `make verify` first, and confirm the two manual gates still hold.
 |------|------|
 | `Package.swift` | SwiftPM manifest: tools 6.4, Swift 6 language mode, macOS 14 minimum |
 | `Sources/DefaultBrowser/main.swift` | Entry point, `.accessory` activation policy, forced dark mode, headless flags |
-| `Sources/DefaultBrowser/AppDelegate.swift` | Status item, panel, settings window, app menu with Cmd+Q |
+| `Sources/DefaultBrowser/AppDelegate.swift` | Status item, panel, app menu with Cmd+Q, the update checker's start |
 | `Sources/DefaultBrowser/MenuBarPanel.swift` | The menu bar panel itself: surface, corner, placement, dismissal |
 | `Sources/DefaultBrowser/AppColors.swift` | Brand colour |
 | `Sources/DefaultBrowser/Models/Browser.swift` | One installed browser, plus case-insensitive identifier matching |
@@ -223,8 +254,11 @@ Run `make verify` first, and confirm the two manual gates still hold.
 | `Sources/DefaultBrowser/Services/SVGRenderer.swift` | SVG path data to `NSBezierPath` |
 | `Sources/DefaultBrowser/Services/BrowserProbe.swift` | Headless output for the verification flags |
 | `Sources/DefaultBrowser/Services/SelfTest.swift` | Assertions over the pure logic, run by `--self-test` |
-| `Sources/DefaultBrowser/Services/LayoutProbe.swift` | Rendered row geometry, run by `--measure-row` |
-| `Sources/DefaultBrowser/Views/` | SwiftUI: panel content, row, settings window, About panel |
+| `Sources/DefaultBrowser/Services/UpdateChecker.swift` | The daily GitHub release check and its notification |
+| `Sources/DefaultBrowser/Services/ReorderMath.swift` | Where a dragged row lands, and how an order changes |
+| `Sources/DefaultBrowser/Services/LayoutProbe.swift` | Rendered row and panel geometry, run by `--measure-row` and `--measure-panel` |
+| `Sources/DefaultBrowser/Services/DragProbe.swift` | A scripted drag and click through the real panel, run by `--drag-probe` |
+| `Sources/DefaultBrowser/Views/` | SwiftUI: panel content, the reorderable list, row, drag grip, UPDATES band, About panel |
 | `Resources/` | `Info.plist`, `AppIcon.icns`, and the `AppIcon.png` and `Screenshot.png` this README shows |
 | `tools/` | The gate oracles behind `GATES.md` |
 

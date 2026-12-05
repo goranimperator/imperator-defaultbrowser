@@ -125,13 +125,13 @@ System Settings or from a browser's own prompt while the app sits idle.
 ```
 Sources/DefaultBrowser/
   main.swift              # Bootstrap (.accessory), forced dark mode + red accent, headless flags
-  AppDelegate.swift       # Status item, panel, settings window, app menu
+  AppDelegate.swift       # Status item, panel, app menu, the update checker's start
   MenuBarPanel.swift      # The menu bar panel: surface, corner, placement, dismissal
   AppColors.swift         # Centralized brand color (AppColors.brand)
   ViewExtensions.swift    # .expandTapTarget()
   Models/Browser.swift
-  Services/               # BrowserService, BrowserStore, BrowserOrderStore, GlobeIcon, SVGRenderer, BrowserProbe, SelfTest, LayoutProbe
-  Views/                  # PopoverContentView, BrowserRow, SettingsView, AboutPanel, Components, DragGrip
+  Services/               # BrowserService, BrowserStore, BrowserOrderStore, UpdateChecker, ReorderMath, GlobeIcon, SVGRenderer, BrowserProbe, SelfTest, LayoutProbe, DragProbe
+  Views/                  # PopoverContentView, BrowserList, BrowserRow, UpdatesBand, PanelState, AboutPanel, Components, DragGrip
 tools/                    # the verify-*.mjs gate oracles
 Resources/                # Info.plist, AppIcon.icns (the artwork), AppIcon.png (README preview), Screenshot.png (README panel capture)
 ```
@@ -155,36 +155,51 @@ Key rules:
   not the delegate's: two monitors closing the same panel raced each other on the toggle
 - **HoverButton / LaunchAtLoginToggle**: opacity 0.45 to 1.0, `.easeInOut(0.2)`, in `Views/Components.swift`
 - **Rows carry no background at all**, 6pt apart. No fill behind the default row and no hover
-  fill on any row: the switch is the only thing that marks the default browser, in the popover and
-  in Settings alike. The rows used to be filled `AppColors.brand` when active with an
+  fill on any row: the switch is the only thing that marks the default browser. The rows used to be filled `AppColors.brand` when active with an
   `AppColors.brand.opacity(0.1)` hover on the rest, which is three signals for one fact.
   `verify-row-layout.mjs` renders a row and samples what is painted behind it, so this is measured
   rather than grepped; `verify-brand.mjs` additionally forbids `.background(`, `onHover` and
   `AppColors.brand` in `BrowserRow.swift` so the shapes cannot come back
-- **Row switch**: `BrowserRow.indicator` is `BrandSwitch`, literally the same type the footer and
-  the Settings rows use. `BrandSwitch` takes a `label`, which `labelsHidden()` keeps off screen but
-  leaves on the control: it was `Toggle("")` for several releases, so the Settings list handed
-  VoiceOver one unnamed "switch" per browser. `BrandSwitch` carries a frame cut to the control's drawn size: `scaleEffect` scales the
-  drawing and leaves the layout box alone, so without it the switch keeps a 54x24 box, is centred
-  in it, and sits 15.45pt from the row edge where the padding is 8. It is
-  `allowsHitTesting(false)`: the row is the control, so the switch never takes a click of its own,
-  which also rules out switching the default browser off, something macOS does not allow. Nothing
-  in the app changes the cursor: every hovered element keeps the macOS default arrow
-- **Settings reorder**: §7.18's lift-and-slide gesture, positioned rows in a `ScrollView`, never
-  a `List` with `.onMove`. The grabbed row follows the pointer and the others spring to their new
-  slots live; the drop only confirms what is already on screen, and writes once. Row content is
-  aligned on the window's 16pt margin and the fill bleeds 8pt past it, so the rows line up with the
-  heading and the footer. `tools/verify-reorder.mjs` gates the shape
+- **Row switch**: `BrowserRow.indicator` is `BrandSwitch`, the same type the footer and the UPDATES
+  band use. It takes a `label`, which `labelsHidden()` keeps off screen but leaves on the control:
+  it was `Toggle("")` for several releases, so VoiceOver got one unnamed "switch" per browser.
+  The macOS 27 switch claims 54x24 in layout and `scaleEffect(0.55)` shrinks only the drawing, so
+  it leaves 12.15pt empty on each side. `bleed` pulls the layout box back by exactly that, by
+  negative padding, so a row's switch lands on the row's padding (the measured gap is 8pt) and the
+  row is as tall as its content. **Never a `.frame`**: the brandbook forbids it and it clips the
+  hit area. Where a label sits beside the switch, in the footer, `bleed` is off, because the footer
+  keeps the full 24pt box: that is what makes every Imperator footer 44pt tall. This app framed the
+  switch once and its footer came out 34pt, tighter than every sibling's. The row's switch is
+  `allowsHitTesting(false)`: the row is the control, so it never takes a click of its own, which
+  also rules out switching the default browser off, something macOS does not allow. Nothing in the
+  app changes the cursor: every hovered element keeps the macOS default arrow
+- **Reordering is in the panel**: §7.18's lift-and-slide gesture, rows positioned by hand in a
+  `ScrollView` (`BrowserList`), never a `List` with `.onMove`. The grabbed row follows the pointer
+  and the others spring to their new slots live; the drop only confirms what is already on screen,
+  and writes once. The arithmetic is `ReorderMath`, asserted by `--self-test`. A click on a row
+  switches the default browser and a drag must never do that as well, so taps are ignored from a
+  lift until 0.3s after the drop. The scripted `--drag-probe` shows SwiftUI does not fire the tap
+  after a drag anyway, so that guard is a safety net the probe cannot prove necessary: it costs a
+  0.3s window and stays. `tools/verify-reorder.mjs` gates the shape and `verify-panel-drag.mjs`
+  runs the real thing
 - **Drag grip**: `DragGrip`, the drawn two-by-three dot glyph, never `line.3.horizontal`. It has
   **no hover state** and sits at `Color.gray` constantly. §7.18 still documents a `.tertiary` to
   `Color.gray` crossfade driven by the row's hover; that rule is out of date and this app does not
   follow it
-- **Settings marks the default with the same switch**, not with a DEFAULT capsule and a
-  "Set as default" button. Those were two different controls, neither of which matched the
-  popover. The Settings switch is live, unlike the popover's, because there the row is the control
-  and here the row is a drag handle. It cannot be switched off: macOS always has a default, so a
-  clearable switch would offer a state the system will not hold, and it ignores presses while a row
-  is lifted so one gesture cannot both reorder the list and change the default
+- **No Settings window.** It held three things. The browser order moved into the panel. Scanning
+  is gone, because the panel rescans on every open. Reset Order is a right-click on the list
+  (`.contextMenu`), the one thing that would otherwise have lost its home. Because the app has no
+  settings window, brandbook 7.4 puts the update rows in the panel behind an `UPDATES` accordion;
+  an app that has a settings window draws no accordion
+- **UPDATES band** (`UpdatesBand`): last band of the body, between the content and the footer's
+  divider. Collapsed by default, header label `.secondary` and brand red while an update is
+  waiting, chevron at the trailing edge, and **no animation at all**: the panel resizes its window
+  instantly, so an animated reveal opens the window around an empty gap. It opens itself, once per
+  launch, the first time a status becomes `.available`, and that is not optional: with
+  notifications denied it is the only place an update shows. A closed accordion has the same
+  12.5pt above and below its label; brandbook 7.4 gives only the space above, which would put the
+  text flush against the footer divider. Its heights are constants because the window is sized from
+  them, and `verify-panel-layout.mjs` fails when they drift from the layout
 - **The store shows a new default immediately**, before the LaunchServices call returns, and
   `refresh()` puts the real handler back if the call fails. The round trip is 2 to 4 seconds and has
   been measured over 15, so waiting left the row the user had just switched on sitting visibly off
@@ -195,9 +210,9 @@ Key rules:
 - **App icon deviation**: §16.2 asks for a dark background with a red accent. The shipped
   `AppIcon.icns` is a black squircle with a violet sigil, supplied as finished artwork rather than
   generated, so it is the one place the family palette is not followed
-- **Known deviation**: §9.1 says the panel header carries no icon. This app puts a 14pt glyph
-  before the name because Imperator AirDrop, EQ, FreeGames and MenuBarFolders all do, and matching
-  the family was the explicit requirement
+- **Header glyph**: §9.1 now asks for the app's own glyph at 16pt, template rendered, left of the
+  name, and the header has it. The status bar glyph is still 14pt like Imperator AirDrop; §8.1 says
+  18pt, which no sibling follows
 
 ## Concurrency
 
@@ -219,10 +234,39 @@ that was not written down:
 `tools/verify-modern.mjs` gates the language mode, the absence of
 `ObservableObject`, and the shape of the confirmation poll.
 
+## The update check
+
+`UpdateChecker` is the brandbook's `UPDATE-CHECKER.md` with three strings changed (repo slug, app
+name, User-Agent name) and nothing else, so a fix to it moves between the apps by copying the file.
+Once a day it makes one `GET` to `api.github.com/repos/goranimperator/imperator-defaultbrowser/releases/latest`
+and compares the tag with the running version numerically. It sends nothing but the app's name and
+version, as the User-Agent. The notification permission is asked only when there is an update to
+report, a link opens only if it is an `https://github.com` page, and installing stays manual because
+the app is not notarized.
+
+The update check is deliberate network code. Do not remove it as network code nobody asked for, and
+do not widen what it sends. `tools/verify-updates.mjs` pins the request, the headers, the permission
+timing and the link restriction, and checks that the README says the same.
+
+It only works while the repo is public and releases are tagged `vX.Y.Z`. Overwriting a release
+briefly makes `releases/latest` point at the previous one or answer 404, which the checker treats as
+a failed check and retries within the hour.
+
 ## Measuring the rendered UI
 
 `--measure-row` renders the real `BrowserRow` through `NSHostingView` and prints
-the switch's geometry; `tools/verify-row-layout.mjs` asserts on it.
+the switch's geometry; `tools/verify-row-layout.mjs` asserts on it. `--measure-panel` does the
+same for the whole panel in fourteen states (one row to twelve, UPDATES open or closed, an error
+banner, each update status) and for the footer next to a literal copy of the brandbook's own;
+`tools/verify-panel-layout.mjs` asserts that the height the app computes is the height SwiftUI lays
+out and that the footer matches the brandbook's. The panel window is sized from constants, so a
+constant that drifts from the layout opens it clipped or with a gap, and nothing else notices.
+
+`--open-panel` opens the panel at launch so a script can capture it: the status item cannot be
+clicked from outside without Accessibility access. `--drag-probe` posts a real drag and click into
+the real panel against fake browsers, a recorder in place of the switch, and the scratch directory
+in `IMPERATOR_STATE_DIR`, so it cannot touch the default browser or the saved order. Launch it from
+the bundle's own binary with that variable set.
 
 Measure the **bundled** binary, never `.build/release`. AppKit draws the
 generation of a control named by the sdk field in `LC_BUILD_VERSION`, and SwiftPM

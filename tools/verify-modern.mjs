@@ -92,9 +92,15 @@ require(
   "PopoverContentView does not read the store from the Observation environment"
 );
 require(
-  stripComments(sources.get("Sources/DefaultBrowser/Views/SettingsView.swift") ?? "")
+  stripComments(sources.get("Sources/DefaultBrowser/Views/BrowserList.swift") ?? "")
     .includes("@Environment(BrowserStore.self)"),
-  "SettingsView does not read the store from the Observation environment"
+  "BrowserList does not read the store from the Observation environment"
+);
+require(
+  /@Observable\s+final class UpdateChecker/.test(
+    stripComments(sources.get("Sources/DefaultBrowser/Services/UpdateChecker.swift") ?? "")
+  ),
+  "UpdateChecker is not an Observation type: the UPDATES band would not redraw when a status changes"
 );
 
 // 3. Structured concurrency for the confirmation poll. The DispatchWorkItem it

@@ -76,7 +76,11 @@ verify: build
 	node tools/verify-sdk-stamp.mjs
 	node tools/verify-reorder.mjs
 	node tools/verify-row-layout.mjs
+	node tools/verify-panel-layout.mjs
+	node tools/verify-panel-drag.mjs
+	node tools/verify-updates.mjs
 	node tools/verify-modern.mjs
+	node tools/verify-clean-build.mjs
 	@echo "All runnable gates passed. GATES.md G9 and G10 are manual."
 
 # Resources/AppIcon.icns is the artwork itself and is checked in, so there is
@@ -139,6 +143,6 @@ release: check-release
 	git push origin v$(VERSION)
 	gh release create v$(VERSION) \
 		--title "$(APP_NAME) $(VERSION)" \
-		--notes "Switch the default web browser from the menu bar. Every installed browser gets its own row; click one and it becomes the default handler for http and https. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch: right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`." \
+		--notes "Switch the default web browser from the menu bar. Every installed browser gets its own row; click one and it becomes the default handler for http and https. Drag a row to reorder the list. The app checks once a day whether a newer release is out and tells you in the UPDATES section of the panel; updating is still by hand. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and again after every update you download: right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`." \
 		"$(ZIP)#$(APP_NAME) $(VERSION) (macOS)"
 	@echo "Released v$(VERSION)"

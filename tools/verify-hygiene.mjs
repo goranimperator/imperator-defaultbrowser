@@ -36,7 +36,7 @@ const allCode = [...swiftSources.values()].map(stripComments).join("\n");
 // Type members declared `static let` on an enum used as a namespace: cheap to
 // add, easy to leave behind. Anything not referenced outside its own
 // declaration is dead.
-const namespaces = ["AppColors", "PopoverContentView", "BrowserRow", "SettingsView"];
+const namespaces = ["AppColors", "PopoverContentView", "BrowserRow", "BrowserList", "UpdatesBand", "BrandSwitch"];
 for (const [file, text] of swiftSources) {
   const code = stripComments(text);
   for (const match of code.matchAll(/^\s*(?:private\s+)?static\s+let\s+(\w+)\s*[:=]/gm)) {

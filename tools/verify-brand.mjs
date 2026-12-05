@@ -77,7 +77,12 @@ require(
 );
 
 // §5.1 panel width, §6.1 surface and dismissal.
-require(allSource.includes(".frame(width: 340)"), "§5.1 menu bar panel is not 340pt wide");
+require(
+  allSource.includes("static let panelWidth: CGFloat = 340") &&
+    allSource.includes(".frame(width: Self.panelWidth)") &&
+    allSource.includes("MenuBarPanel(content: contentView, width: PopoverContentView.panelWidth)"),
+  "§5.1 menu bar panel is not 340pt wide"
+);
 require(
   allSource.includes("Color.black.opacity(0.15)"),
   "§6.1 menu bar panel background is not black at 15%"
@@ -189,14 +194,47 @@ for (const [shape, label] of [
   }
 }
 
-// The switch carries an accessible name. It was Toggle("") for several
-// releases, so in the Settings list, where it is the only actionable control in
-// a row, VoiceOver reached one unnamed "switch" per browser.
-const settings = stripComments(sources.get("Sources/DefaultBrowser/Views/SettingsView.swift") ?? "");
+// Every switch carries an accessible name. It was Toggle("") for several
+// releases, so a switch that is the only actionable control in a row reached
+// VoiceOver as one unnamed "switch" per browser. Checked on every construction in
+// the app, not on the two files that happened to hold one then.
+const switchUses = [...sources.entries()]
+  .filter(([path]) => path !== "Sources/DefaultBrowser/Services/LayoutProbe.swift")
+  .flatMap(([path, text]) =>
+    [...stripComments(text).matchAll(/BrandSwitch\(([^)]*)/g)].map((m) => ({ path, args: m[1] }))
+  );
+require(switchUses.length >= 3, `expected at least 3 BrandSwitch uses (row, footer, updates), found ${switchUses.length}`);
+for (const use of switchUses) {
+  require(/^\s*label:/.test(use.args), `§7.2 a BrandSwitch in ${use.path} is built without an accessible label`);
+}
+if (/^\s*label:/.test("isOn: $x")) {
+  failures.push("control failed: the label check accepts a switch built without one");
+}
+
+// §9.1 the header carries the app's own glyph at 16pt, template rendered, left of
+// the name. It was 14pt, and the brandbook once said the header had no icon at all.
+const headerCode = stripComments(popover);
 require(
-  /BrandSwitch\(label:/.test(row) && /BrandSwitch\(label:/.test(settings),
-  "§7.2 a BrandSwitch is built without an accessible label"
+  headerCode.includes("GlobeIcon.statusBarImage(size: 16)") &&
+    headerCode.includes(".renderingMode(.template)") &&
+    headerCode.includes(".frame(width: 16, height: 16)"),
+  "§9.1 the header glyph is not the app's own at 16pt, template rendered"
 );
+
+// §9.2 the footer: Open at Login on the left, the actions on the right, 16 by 10.
+// Settings is not one of them: this app has no settings window.
+const footerCode = headerCode.slice(headerCode.indexOf("struct PanelFooter"));
+require(
+  footerCode.indexOf("LaunchAtLoginToggle()") < footerCode.indexOf("Spacer()") &&
+    footerCode.indexOf("Spacer()") < footerCode.indexOf('Text("About")') &&
+    footerCode.indexOf('Text("About")') < footerCode.indexOf('Text("Quit")'),
+  "§9.2 the footer is not Open at Login, a Spacer, then the actions"
+);
+require(
+  footerCode.includes(".padding(.horizontal, 16)") && footerCode.includes(".padding(.vertical, 10)"),
+  "§9.2 the footer padding is not 16 across and 10 above and below"
+);
+require(!footerCode.includes("Settings"), "§9.2 a Settings button is back in a footer with no settings window to open");
 
 // §7.2 toggle spec. One switch type, used by both the row and the footer, so
 // the two cannot drift apart.
@@ -214,6 +252,10 @@ require(
 const rawSwitches = Object.entries(Object.fromEntries(sources))
   .filter(([path, text]) =>
     path !== "Sources/DefaultBrowser/Views/Components.swift" &&
+    // LayoutProbe copies the brandbook's own footer literally, raw Toggle
+    // included, to measure ours against it. That copy is the reference, not a
+    // second switch of the app's.
+    path !== "Sources/DefaultBrowser/Services/LayoutProbe.swift" &&
     stripComments(text).includes(".toggleStyle(.switch)")
   )
   .map(([path]) => path);
@@ -222,29 +264,51 @@ require(
   `§7.2 a switch is built outside BrandSwitch: ${rawSwitches.join(", ")}`
 );
 
-// §7.2 the frame question. scaleEffect scales only what is drawn, so without a
-// frame cut to the scaled size the switch keeps a layout box wider than its
-// drawing and is pushed off the trailing padding of every row that holds one.
-// The 54x24 is the rendered control under the sdk 27 stamp the Makefile applies,
-// read off the live view tree by --measure-row. The same Toggle measures 42x25
-// in a plain swift build, because AppKit draws the control generation the sdk
-// field asks for, so the figure is only meaningful against the bundled binary.
-// verify-row-layout.mjs asserts the resulting gap there; this only pins the
-// shape: derived from the scale, never a typed-in literal that can drift from it.
+// §7.2 the layout box. scaleEffect scales only what is drawn, and the switch
+// claims 54x24 in layout, so it keeps a box wider and taller than its drawing.
+// Brandbook: "Toggles carry no .frame". What fixes the row, where the switch is
+// the last thing, is negative padding by the empty margin (`bleed`), which moves
+// the layout box and leaves the hit area alone, the way Imperator MenuBarFolders
+// does it. The footer takes no bleed: it keeps the full 24pt box, which is what
+// makes every Imperator footer 44pt. This app once framed the switch instead,
+// shrinking its footer to 35pt, so both halves are pinned.
+//
+// The bearings are derived from the claimed size and the scale rather than typed
+// in, so a literal cannot drift from the scale it is meant to match. The geometry
+// itself is asserted by measurement in verify-row-layout.mjs and
+// verify-panel-layout.mjs.
+const switchBody = components.slice(
+  components.indexOf("struct BrandSwitch"),
+  components.indexOf("struct LaunchAtLoginToggle")
+);
+const switchCode = stripComments(switchBody);
 require(
-  components.includes("static let unscaled = CGSize(width: 54, height: 24)") &&
-    /static var size: CGSize\s*\{\s*CGSize\(width: unscaled\.width \* scale, height: unscaled\.height \* scale\)/.test(components) &&
-    components.includes(".frame(width: Self.size.width, height: Self.size.height)"),
-  "§7.2 the switch frame is not derived from the measured size times the scale"
+  switchCode.includes("static let unscaled = CGSize(width: 54, height: 24)") &&
+    /static let sideBearing: CGFloat = \(unscaled\.width - unscaled\.width \* scale\) \/ 2/.test(switchCode) &&
+    /static let verticalBearing: CGFloat = \(unscaled\.height - unscaled\.height \* scale\) \/ 2/.test(switchCode) &&
+    switchCode.includes(".padding(.trailing, bleed ? -Self.sideBearing : 0)") &&
+    switchCode.includes(".padding(.vertical, bleed ? -Self.verticalBearing : 0)"),
+  "§7.2 BrandSwitch does not pull its layout box back by derived bearings"
+);
+require(
+  !/\.frame\s*\(/.test(switchCode),
+  "§7.2 BrandSwitch carries a .frame: toggles carry none, and a frame clips the hit area"
+);
+require(
+  /BrandSwitch\(label: "Open at Login", isOn: \$isEnabled, bleed: false\)/.test(stripComments(components)),
+  "§9.2 the footer switch bleeds: it must keep the full 24pt box so the footer is 44pt"
 );
 
-// Control for the rule above: a hand-typed frame must not satisfy it.
+// Controls for the three assertions above: each has to fire on the shape it forbids.
+if (/\.frame\s*\(/.test("Toggle(\"\", isOn: $x).frame(width: 36, height: 20)") === false) {
+  failures.push("control failed: the no-frame check does not fire on a framed toggle");
+}
 if (
-  /static var size: CGSize\s*\{\s*CGSize\(width: unscaled\.width \* scale, height: unscaled\.height \* scale\)/.test(
-    "static var size: CGSize { CGSize(width: 29.7, height: 13.2) }"
+  /BrandSwitch\(label: "Open at Login", isOn: \$isEnabled, bleed: false\)/.test(
+    'BrandSwitch(label: "Open at Login", isOn: $isEnabled)'
   )
 ) {
-  failures.push("control failed: the derived-frame check accepts a hand-typed size");
+  failures.push("control failed: the footer-bleed check accepts a footer switch that bleeds");
 }
 
 // §10 About panel.
