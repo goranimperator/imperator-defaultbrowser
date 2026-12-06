@@ -208,8 +208,8 @@ Key rules:
 - **SPM note**: asset catalogs do not compile under SPM, so there is no asset catalog here. The red
   accent comes from the UserDefaults override and the menu bar icon is rendered from SVG data
 - **App icon deviation**: §16.2 asks for a dark background with a red accent. The shipped
-  `AppIcon.icns` is a black squircle with a violet sigil, supplied as finished artwork rather than
-  generated, so it is the one place the family palette is not followed
+  `AppIcon.icns` is a black squircle with a white sigil over a thin globe grid, supplied as finished
+  artwork rather than generated, so it is the one place the family palette is not followed
 - **Header glyph**: §9.1 now asks for the app's own glyph at 16pt, template rendered, left of the
   name, and the header has it. The status bar glyph is still 14pt like Imperator AirDrop; §8.1 says
   18pt, which no sibling follows
