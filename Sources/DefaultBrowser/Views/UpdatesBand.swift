@@ -45,8 +45,7 @@ struct UpdatesBand: View {
                 HStack {
                     Text("Updates".uppercased())
                         .font(.system(size: 11, weight: .semibold))
-                        // Always .secondary. Brandbook 7.4 turns the label brand red while an
-                        // update waits, and that is a deliberate deviation: brand red measures
+                        // Always .secondary, as brandbook 7.4 now requires. Brand red measures
                         // about 1.7:1 on this surface, far under the 4.5:1 small text needs, and
                         // the panel already says it twice, by opening itself and by the status
                         // line.
