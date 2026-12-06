@@ -146,9 +146,11 @@ require(
     /panelState\.updatesExpanded = true/.test(band),
   "UPDATES does not open itself, once, when an update appears: with notifications denied it is the only place the update shows"
 );
+// A deliberate deviation from brandbook 7.4, which turns the label brand red while an
+// update waits: brand red is about 1.7:1 on this surface, and the owner asked for it neutral.
 require(
-  band.includes("isAvailable ? AppColors.brand : Color.secondary"),
-  "the UPDATES label does not turn brand red while an update is waiting"
+  !/AppColors\.brand/.test(band),
+  "the UPDATES band uses brand red again: the label is .secondary always, which deviates from brandbook 7.4 on purpose"
 );
 const order = ["content", "Divider()", "UpdatesBand(", "Divider()", "PanelFooter()"];
 let at = popover.indexOf("var body: some View");

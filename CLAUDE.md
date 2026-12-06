@@ -192,14 +192,16 @@ Key rules:
   settings window, brandbook 7.4 puts the update rows in the panel behind an `UPDATES` accordion;
   an app that has a settings window draws no accordion
 - **UPDATES band** (`UpdatesBand`): last band of the body, between the content and the footer's
-  divider. Collapsed by default, header label `.secondary` and brand red while an update is
-  waiting, chevron at the trailing edge, and **no animation at all**: the panel resizes its window
+  divider. Collapsed by default, header label `.secondary` always, chevron at the trailing edge, and **no animation at all**: the panel resizes its window
   instantly, so an animated reveal opens the window around an empty gap. It opens itself, once per
   launch, the first time a status becomes `.available`, and that is not optional: with
   notifications denied it is the only place an update shows. A closed accordion has the same
   12.5pt above and below its label; brandbook 7.4 gives only the space above, which would put the
   text flush against the footer divider. Its heights are constants because the window is sized from
-  them, and `verify-panel-layout.mjs` fails when they drift from the layout
+  them, and `verify-panel-layout.mjs` fails when they drift from the layout. **Deliberate deviation**:
+  brandbook 7.4 turns the label brand red while an update waits. Brand red is about 1.7:1 on this
+  surface, far under the 4.5:1 small text needs, and the owner asked for it neutral, so the band
+  has no red; `verify-updates.mjs` fails if it comes back
 - **The store shows a new default immediately**, before the LaunchServices call returns, and
   `refresh()` puts the real handler back if the call fails. The round trip is 2 to 4 seconds and has
   been measured over 15, so waiting left the row the user had just switched on sitting visibly off

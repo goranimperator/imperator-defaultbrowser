@@ -36,11 +36,6 @@ struct UpdatesBand: View {
     private static let labelToRows: CGFloat = 12
     private static let rowsToDivider: CGFloat = 13
 
-    private var isAvailable: Bool {
-        if case .available = status { return true }
-        return false
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
@@ -50,7 +45,12 @@ struct UpdatesBand: View {
                 HStack {
                     Text("Updates".uppercased())
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(isAvailable ? AppColors.brand : Color.secondary)
+                        // Always .secondary. Brandbook 7.4 turns the label brand red while an
+                        // update waits, and that is a deliberate deviation: brand red measures
+                        // about 1.7:1 on this surface, far under the 4.5:1 small text needs, and
+                        // the panel already says it twice, by opening itself and by the status
+                        // line.
+                        .foregroundStyle(Color.secondary)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .medium))
