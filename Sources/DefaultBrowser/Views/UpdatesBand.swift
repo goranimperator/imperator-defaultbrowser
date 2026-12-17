@@ -94,7 +94,7 @@ struct UpdatesBand: View {
                 Spacer()
                 // The shared switch, drawn onto the trailing margin. The recipe
                 // reaches the same place with `scaleEffect(_, anchor: .trailing)`.
-                BrandSwitch(label: "Check for updates", isOn: $checkForUpdates, tint: Color(white: 0.85))
+                BrandSwitch(label: "Check for updates", isOn: $checkForUpdates)
                     .onChange(of: checkForUpdates) { _, on in
                         if on { UpdateChecker.shared.checkIfDue() }
                     }
