@@ -250,7 +250,7 @@ Run `make verify` first, and confirm the two manual gates still hold.
 | `Sources/DefaultBrowser/Services/BrowserService.swift` | LaunchServices discovery, filtering, and the two-path setter |
 | `Sources/DefaultBrowser/Services/BrowserStore.swift` | `@MainActor @Observable`, optimistic update and confirmation polling |
 | `Sources/DefaultBrowser/Services/BrowserOrderStore.swift` | The saved order, as JSON in Application Support |
-| `Sources/DefaultBrowser/Services/GlobeIcon.swift` | The menu bar glyph, as Lucide SVG path data |
+| `Sources/DefaultBrowser/Services/GlobeIcon.swift` | The menu bar glyph: a plain globe drawn from three strokes |
 | `Sources/DefaultBrowser/Services/SVGRenderer.swift` | SVG path data to `NSBezierPath` |
 | `Sources/DefaultBrowser/Services/BrowserProbe.swift` | Headless output for the verification flags |
 | `Sources/DefaultBrowser/Services/SelfTest.swift` | Assertions over the pure logic, run by `--self-test` |
@@ -274,13 +274,6 @@ override rather than from an `AccentColor` asset.
 generates it. `make icon` only copies the `.icns` 256px slice out to `Resources/AppIcon.png`, the
 preview above. That slice goes in whole rather than scaled down: the README renders it at width
 128, which is 256 physical pixels on a Retina display, so a smaller source would ship soft.
-
-## Third-party
-
-The menu bar glyph is the `globe-check` icon from [Lucide](https://lucide.dev), used under the ISC
-license. Portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other
-copyright is held by Lucide Contributors 2022. The attribution header in
-[`GlobeIcon.swift`](Sources/DefaultBrowser/Services/GlobeIcon.swift) must stay.
 
 ## License
 

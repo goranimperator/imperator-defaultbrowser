@@ -94,8 +94,11 @@ anywhere in the repository, and on a documented path that no longer exists.
   its own frame, exposes no radius, and neither frame it draws is the one macOS puts in the menu
   bar. Do not go back to it. The measurements are in `MenuBarPanel.swift`; do not restate them from
   memory
-- Status bar glyph and popover header glyph are the Lucide `globe-check` SVG rendered through
-  `SVGRenderer` to an `NSImage` with `isTemplate = true`, 14pt like Imperator AirDrop
+- Status bar glyph and popover header glyph are a plain globe drawn in `GlobeIcon` (outline, equator,
+  one meridian, no check mark), rendered through `SVGRenderer` to an `NSImage` with
+  `isTemplate = true`, 14pt like Imperator AirDrop. Its stroke is 1.1pt at 14pt, measured off
+  Finder's and Terminal's menu bar frames (2.03px against 1.98px on a Retina display); keep it
+  matched to its neighbours
 - `SVGRenderer.swift` is a verbatim copy of the one in imperator-menu-bar-folders. Only its
   `.path` case is reached here, but do not strip the unused `circle`, `rect`, `line`, `polyline`
   and `polygon` cases: keeping the file identical is what lets a parser fix move between the apps
@@ -287,5 +290,5 @@ produced a confident wrong answer that moved the switch 3.3pt the wrong way.
 - English only in filenames, comments, UI strings, and file content
 - Commit messages in English
 - No new libraries or patterns without checking the existing codebase first
-- Icon path data derives from Lucide (ISC): keep the attribution header in `GlobeIcon.swift` and the
-  Third-party section in README.md
+- No third-party icon data ships in the app, so the README has no Third-party section. Add one
+  again if icon paths from another set are ever copied in

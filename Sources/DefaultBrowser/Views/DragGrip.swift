@@ -8,9 +8,9 @@ import SwiftUI
 /// dot rounds by where it happens to land, so they come out visibly unequal.
 /// Half-points are exact at 2x: 7px dots, 3px between columns, 5px between rows.
 ///
-/// Drawn rather than added to the app's Lucide set. `SVGRenderer` could render
-/// it, but the brand book draws this one glyph from shapes on purpose, and the
-/// six dots are cheaper as circles than as a parsed path.
+/// Drawn from shapes. `SVGRenderer` could render it, but the brand book draws
+/// this one glyph from shapes on purpose, and the six dots are cheaper as
+/// circles than as a parsed path.
 ///
 /// The grip is the affordance only. The drag is the row's own `DragGesture`, so
 /// the whole row is the target rather than these 8.5 points of it.
