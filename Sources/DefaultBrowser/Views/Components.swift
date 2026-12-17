@@ -49,6 +49,8 @@ struct BrandSwitch: View {
     @Binding var isOn: Bool
     /// Pull the drawn switch onto the trailing margin and down to its own height.
     var bleed = true
+    /// Track color when on. Brand red by default; the updates switch passes a neutral.
+    var tint: Color = AppColors.brand
 
     /// The control's claimed size under the shipped sdk 27 stamp.
     static let unscaled = CGSize(width: 54, height: 24)
@@ -60,7 +62,7 @@ struct BrandSwitch: View {
         Toggle(label, isOn: $isOn)
             .toggleStyle(.switch)
             .scaleEffect(Self.scale)
-            .tint(AppColors.brand)
+            .tint(tint)
             .labelsHidden()
             .padding(.trailing, bleed ? -Self.sideBearing : 0)
             .padding(.vertical, bleed ? -Self.verticalBearing : 0)

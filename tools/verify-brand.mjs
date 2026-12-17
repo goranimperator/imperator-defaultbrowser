@@ -243,7 +243,8 @@ require(
   components.includes(".toggleStyle(.switch)") &&
     components.includes("static let scale: CGFloat = 0.55") &&
     components.includes(".scaleEffect(Self.scale)") &&
-    components.includes(".tint(AppColors.brand)"),
+    components.includes("var tint: Color = AppColors.brand") &&
+    components.includes(".tint(tint)"),
   "§7.2 BrandSwitch does not follow the switch spec"
 );
 
