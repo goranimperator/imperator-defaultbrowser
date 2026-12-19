@@ -53,10 +53,13 @@ if (!minos || !sdk) {
   console.error("FAIL the bundled binary has no LC_BUILD_VERSION to read");
   process.exit(1);
 }
-if (sdk === minos) {
+// The bundle has to carry the installed SDK: with a minimum at that same version
+// (27.3 on Xcode 27.3) sdk and minos are rightly equal, so they are not compared.
+const installedSdk = execFileSync("/usr/bin/xcrun", ["--sdk", "macosx", "--show-sdk-version"], { encoding: "utf8" }).trim();
+if (sdk !== installedSdk) {
   console.error(
-    `FAIL the bundled binary is stamped sdk ${sdk} against minos ${minos}, so AppKit will draw ` +
-      "macOS 14 era controls and any geometry measured here is not what ships. Build with make build."
+    `FAIL the bundled binary is stamped sdk ${sdk}, not the installed SDK ${installedSdk}, so AppKit may draw ` +
+      "an older generation of controls and any geometry measured here is not what ships. Build with make build."
   );
   process.exit(1);
 }

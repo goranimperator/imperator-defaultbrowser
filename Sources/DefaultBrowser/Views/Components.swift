@@ -66,29 +66,53 @@ struct BrandSwitch: View {
     }
 }
 
+/// Brand book §7.2: the login item behind the Open at Login switch, one shared value.
+@MainActor
+@Observable
+final class LaunchAtLogin {
+    static let shared = LaunchAtLogin()
+
+    private(set) var isEnabled = SMAppService.mainApp.status == .enabled
+
+    func refresh() {
+        isEnabled = SMAppService.mainApp.status == .enabled
+    }
+
+    /// The click, and the only path that writes.
+    func set(_ enabled: Bool) {
+        isEnabled = enabled   // the switch follows the click at once
+        let service = SMAppService.mainApp
+        do {
+            if enabled { try service.register() } else { try service.unregister() }
+        } catch {}
+        // A login item switched off in System Settings needs the user's approval there.
+        if enabled, service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        refresh()   // what macOS did, not what was asked
+    }
+}
+
 /// Brand book §7.2. Sits on the left of every popover footer.
 struct LaunchAtLoginToggle: View {
-    @State private var isEnabled = SMAppService.mainApp.status == .enabled
+    private let login = LaunchAtLogin.shared
 
     var body: some View {
+        let isOn = login.isEnabled
         // Brand book 7.2: 8pt from the label to the drawn switch. Scaled from its
         // centre, the switch left 12pt of its 54pt layout box empty on the
         // label's side and drew the gap at 19pt.
         HStack(spacing: 8) {
             Text("Open at Login")
                 .font(.caption)
-            BrandSwitch(label: "Open at Login", isOn: $isEnabled, bleed: false, anchor: .leading)
-                .onChange(of: isEnabled) { _, newValue in
-                    do {
-                        if newValue { try SMAppService.mainApp.register() }
-                        else { try SMAppService.mainApp.unregister() }
-                    } catch {
-                        isEnabled = SMAppService.mainApp.status == .enabled
-                    }
-                }
+            // A binding with an action, never onChange: the click is the only write.
+            BrandSwitch(label: "Open at Login", isOn: Binding(get: { isOn }, set: { login.set($0) }), bleed: false, anchor: .leading)
         }
         // Brand book 7.2: the switch keeps a 24pt layout height; the row is held to
         // 16pt so the footer has the same 12pt gaps as every other band.
         .frame(height: 16)
+        // Login Items can change in System Settings: read macOS again whenever it shows.
+        .onAppear { login.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            login.refresh()
+        }
     }
 }

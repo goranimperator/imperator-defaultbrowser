@@ -164,8 +164,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // prompt while this app sits idle, so rescan every time the popover opens.
         store.refresh()
         panelState.panelOpened()
+        LaunchAtLogin.shared.refresh()
         panel.show(from: button)
-        NSApp.activate(ignoringOtherApps: true)
+        // Active and key, or AppKit draws the switches in their inactive grey and
+        // Escape goes to the app in front (brandbook 6.1).
+        NSApp.activate()
+        panel.makeKey()
     }
 
     private func closePopover() {

@@ -298,8 +298,8 @@ require(
   "§7.2 BrandSwitch carries a .frame: toggles carry none, and a frame clips the hit area"
 );
 require(
-  /BrandSwitch\(label: "Open at Login", isOn: \$isEnabled, bleed: false, anchor: \.leading\)/.test(stripComments(components)),
-  "§9.2 the footer switch bleeds: it must keep the full 24pt box so the footer is 44pt"
+  /BrandSwitch\(label: "Open at Login", isOn: [^\n]+?, bleed: false, anchor: \.leading\)/.test(stripComments(components)),
+  "§9.2 the footer switch bleeds: it keeps its own box, and the row is held to 16pt (7.2)"
 );
 
 // Controls for the three assertions above: each has to fire on the shape it forbids.
@@ -336,7 +336,7 @@ require(
   "§15.3 bundle identifier does not follow com.goranimperator.Imperator[AppName]"
 );
 require(plistValue("LSUIElement") === "true", "§17.2 LSUIElement is not true");
-require(plistValue("LSMinimumSystemVersion") === "14.0", "§17.2 minimum system version is not 14.0");
+require(plistValue("LSMinimumSystemVersion") === "27.3", "§17.2 minimum system version is not 27.3");
 require(
   plistValue("NSHumanReadableCopyright").includes("Goran Imperator"),
   "§10.4 NSHumanReadableCopyright is missing"

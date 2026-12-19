@@ -6,7 +6,7 @@ ZIP         = $(DIST)/Imperator-DefaultBrowser-$(VERSION).zip
 # The GitHub release notes. check-version, release, the build numbers and the
 # release branch (main) come from imperator.mk, the release part every Imperator
 # app shares (brandbook).
-RELEASE_NOTES = Switch the default web browser from the menu bar. Every installed browser gets its own row; click one and it becomes the default handler for http and https. Drag a row to reorder the list. The app checks once a day whether a newer release is out and tells you in the UPDATES section of the panel; updating is still by hand. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and again after every update you download: right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
+RELEASE_NOTES = Switch the default web browser from the menu bar. Every installed browser gets its own row; click one and it becomes the default handler for http and https. Drag a row to reorder the list. The app checks once a day whether a newer release is out and tells you in the UPDATES section of the panel; updating is still by hand. Requires macOS 27.3. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and again after every update you download: right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
 
 # Self-signed identity, not ad-hoc. The app registers a login item through
 # SMAppService, and that registration is keyed to the bundle's designated
@@ -17,14 +17,14 @@ CODESIGN_IDENTITY ?= Imperator Dev
 
 # AppKit picks which generation of controls to draw from the sdk field in
 # LC_BUILD_VERSION, not from the macOS it is running on. SwiftPM stamps that
-# field with the deployment target from Package.swift, so a build pinned to
-# macOS 14 draws macOS 14 era controls on any system, forever: a narrow switch
+# field with the deployment target from Package.swift, so a build pinned to an
+# older macOS draws that macOS's controls on any system, forever: a narrow switch
 # with a round knob instead of the wide capsule macOS 27 draws.
 #
-# These linker flags stamp the real SDK while leaving the minimum alone, so the
-# app still runs on macOS 14 and still draws current controls on macOS 27. Same
-# approach as imperator-airdrop and imperator-finder-terminal.
-MIN_MACOS = 14.0
+# These linker flags stamp the installed SDK separately from the minimum, so the
+# stamp follows each Xcode upgrade rather than the minimum (brandbook, Toolchain
+# and SDK). The minimum is macOS 27.3, as for every Imperator app.
+MIN_MACOS = 27.3
 SDK_VERSION = $(shell xcrun --sdk macosx --show-sdk-version)
 PLATFORM_VERSION = -Xlinker -platform_version -Xlinker macos \
 	-Xlinker $(MIN_MACOS) -Xlinker $(SDK_VERSION)

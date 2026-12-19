@@ -24,7 +24,7 @@ const bundleBinary = path.join(
   "DefaultBrowser"
 );
 
-const MIN_EXPECTED = "14.0";
+const MIN_EXPECTED = "27.3";
 
 const failures = [];
 
@@ -66,9 +66,11 @@ if (!existsSync(bundleBinary)) {
 
   // The control that makes the two assertions above mean something. Without the
   // linker flags SwiftPM sets sdk equal to the deployment target, so sdk and
-  // minos coming back the same is exactly the failure this gate exists to catch,
-  // and it would otherwise satisfy a naive "sdk is set" check.
-  if (minos && sdk && minos === sdk) {
+  // minos coming back the same is the failure this gate exists to catch, once the
+  // installed SDK is newer than the minimum. While they are the same version (the
+  // 27.3 minimum on Xcode 27.3) the two are rightly equal, and the installed-SDK
+  // check above catches a missing stamp the moment Xcode moves on.
+  if (minos && sdk && minos === sdk && sdkInstalled !== minos) {
     fail(
       `control failed: sdk and minos are both ${sdk}, which is what an unstamped ` +
         "SwiftPM build looks like; the -platform_version flags did not take"

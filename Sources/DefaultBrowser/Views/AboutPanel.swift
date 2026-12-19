@@ -9,7 +9,7 @@ enum AboutPanel {
     static func show() {
         if let existing = panel {
             existing.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            NSApp.activate()
             return
         }
 
@@ -31,7 +31,7 @@ enum AboutPanel {
         aboutPanel.contentView = hostingView
         aboutPanel.center()
         aboutPanel.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
 
         panel = aboutPanel
     }

@@ -15,12 +15,11 @@
 
 ## Requirements
 
-Requires macOS 14 or later, Apple silicon. Built and tested on macOS 27 only; older versions are
-expected to work but have not been verified.
+Requires macOS 27.3 or later, Apple silicon. Built and tested on macOS 27.3.
 
-The binary keeps macOS 14 as its minimum while reporting the macOS 27 SDK. AppKit decides which
+The build stamps the installed SDK into the binary separately from its minimum. AppKit decides which
 generation of a control to draw from the SDK a binary reports, not from the macOS it is running on,
-so without that split the switches would be drawn in their macOS 14 shape on every system, forever.
+so the stamp follows each Xcode upgrade instead of the minimum.
 
 Install at your own risk. The app is not notarized and carries no Apple Developer signature, so
 macOS cannot vouch for it. It is provided as is, with no warranty, under the
@@ -251,7 +250,7 @@ Run `make verify` first, and confirm the two manual gates still hold.
 
 | Path | Role |
 |------|------|
-| `Package.swift` | SwiftPM manifest: tools 6.4, Swift 6 language mode, macOS 14 minimum |
+| `Package.swift` | SwiftPM manifest: tools 6.4, Swift 6 language mode, macOS 27.3 minimum |
 | `Sources/DefaultBrowser/main.swift` | Entry point, `.accessory` activation policy, forced dark mode, headless flags |
 | `Sources/DefaultBrowser/AppDelegate.swift` | Status item, panel, app menu with Cmd+Q, the update checker's start |
 | `Sources/DefaultBrowser/MenuBarPanel.swift` | The menu bar panel itself: surface, corner, placement, dismissal |

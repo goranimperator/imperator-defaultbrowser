@@ -90,7 +90,7 @@ enum DragProbe {
             var waited = 0
             while waited < 5000, !(NSApp.isActive && panel.isVisible && panel.isKeyWindow) {
                 recoveries += 1
-                if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
+                if !NSApp.isActive { NSApp.activate() }
                 if !panel.isVisible { panel.orderFrontRegardless() }
                 if !panel.isKeyWindow { panel.makeKey() }
                 await settle(100)

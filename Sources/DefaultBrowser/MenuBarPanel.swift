@@ -26,6 +26,7 @@ final class MenuBarPanel: NSPanel {
     private let host: NSHostingView<AnyView>
     private let container = NSVisualEffectView()
     private var clickMonitor: Any?
+    private var localClickMonitor: Any?
     private var keyMonitor: Any?
     /// The menu bar button this panel hangs off, so a click on it is left to the
     /// button's own action instead of being treated as a click outside.
@@ -175,6 +176,20 @@ final class MenuBarPanel: NSPanel {
             if self.frame.contains(pointer) { return }
             self.close()
         }
+        // The global monitor sees only other applications. A click in another of
+        // the app's own windows (its Settings window, say) closes the panel too, as
+        // the system's own panels close on any click elsewhere. Menu tracking never
+        // reaches a local monitor, so choosing from a pop-up in the panel is safe.
+        localClickMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]
+        ) { [weak self] event in
+            guard let self, self.isVisible, self.attachedSheet == nil,
+                  let window = event.window, window !== self,
+                  window !== self.anchor?.window,
+                  self.shouldCloseOnOutsideClick() else { return event }
+            self.close()
+            return event
+        }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             // Escape closes the panel, but a sheet on it, or another of the
             // app's windows, gets its own Escape: the sheet cancels.
@@ -187,8 +202,10 @@ final class MenuBarPanel: NSPanel {
 
     private func stopMonitoring() {
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        if let localClickMonitor { NSEvent.removeMonitor(localClickMonitor) }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         clickMonitor = nil
+        localClickMonitor = nil
         keyMonitor = nil
     }
 

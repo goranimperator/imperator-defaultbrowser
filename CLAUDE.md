@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Toolchain and SDK
 
-`make build` passes `-platform_version` to the linker so the binary reports `minos 14.0` with
-`sdk 27.0`. AppKit picks which generation of a control to draw from that sdk field, not from the
-running macOS, and SwiftPM would otherwise stamp it with the deployment target and draw macOS 14 era
-controls forever. `tools/verify-sdk-stamp.mjs` gates both halves, because losing it is a purely
-visual regression that would ship unnoticed. Do not raise `platforms:` to fix a control's look: this
-is a public repo promising macOS 14.
+`make build` passes `-platform_version` to the linker so the binary reports the installed SDK
+separately from its minimum, `minos 27.3` with `sdk 27.3` on Xcode 27.3. AppKit picks which
+generation of a control to draw from that sdk field, not from the running macOS, and SwiftPM would
+otherwise stamp the deployment target there, so the stamp would stop following Xcode upgrades.
+`tools/verify-sdk-stamp.mjs` gates both halves, because losing it is a purely visual regression that
+would ship unnoticed. The minimum is macOS 27.3, as for every Imperator app (Goran, 2026-12-19).
 
 Full procedure: `~/Code/imperator/imperator-apps-brandbook/MACOS27-APP-UPGRADE.md`.
 
@@ -87,7 +87,7 @@ anywhere in the repository, and on a documented path that no longer exists.
 
 ## Architecture
 
-- **SPM** (Package.swift): tools 6.4, `swiftLanguageMode(.v6)`, macOS 14 minimum
+- **SPM** (Package.swift): tools 6.4, `swiftLanguageMode(.v6)`, macOS 27.3 minimum
 - **LSUIElement**: menu bar only, no dock icon
 - **MVVM**: `BrowserStore` (`@Observable`) → views
 - **Persistence**: `~/Library/Application Support/ImperatorDefaultBrowser/order.json` (browser order only)

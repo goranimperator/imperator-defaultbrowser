@@ -2,10 +2,9 @@
 
 import PackageDescription
 
-// The deployment target stays at macOS 14. This is a public repo whose README
-// promises macOS 14 or later, so raising it would drop every user below 27 for
-// nothing. The SDK the binary reports is stamped separately in the Makefile;
-// see the comment on PLATFORM_VERSION there for why that matters.
+// The deployment target is macOS 27.3, as for every Imperator app (decided by
+// Goran on 2026-12-19). The SDK the binary reports is stamped separately in the
+// Makefile; see the comment on PLATFORM_VERSION there for why that matters.
 //
 // Swift 6 language mode. The one thing that blocked it was a plain static image
 // cache in GlobeIcon, which is main-actor isolated now; everything else in the
@@ -15,7 +14,7 @@ import PackageDescription
 let package = Package(
     name: "DefaultBrowser",
     platforms: [
-        .macOS(.v14)
+        .macOS("27.3")
     ],
     targets: [
         .executableTarget(

@@ -46,11 +46,11 @@ require(
   "the target has been dropped back to Swift 5 language mode"
 );
 
-// The deployment target is a promise in the README, not a knob to turn when a
-// macOS 27 API looks convenient.
+// The deployment target is a promise in the README: macOS 27.3, as for every
+// Imperator app (Goran, 2026-12-19).
 require(
-  manifest.includes(".macOS(.v14)"),
-  "the deployment target is no longer macOS 14"
+  manifest.includes('.macOS("27.3")'),
+  "the deployment target is no longer macOS 27.3"
 );
 
 // 2. Observation, not ObservableObject.
@@ -140,6 +140,6 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `Swift 6 language mode on a macOS 14 minimum, ${sources.size} Swift files free of ObservableObject, store confirmed by a cancellable Task`
+  `Swift 6 language mode on a macOS 27.3 minimum, ${sources.size} Swift files free of ObservableObject, store confirmed by a cancellable Task`
 );
 console.log("MODERN_OK");
