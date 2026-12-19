@@ -27,14 +27,14 @@ struct UpdatesBand: View {
     /// Rigid heights, because the panel window is sized from them. Measured off
     /// the laid-out band by `--measure-panel`, and re-checked against it by
     /// `tools/verify-panel-layout.mjs`, which fails when either is wrong.
-    static let collapsedHeight: CGFloat = 39
-    static let expandedHeight: CGFloat = 84
+    static let collapsedHeight: CGFloat = 38
+    static let expandedHeight: CGFloat = 85
 
-    /// Brand book 7.4's measured spacing: 12.5 from the divider to the label, 12
-    /// from the label to the first row, 13 from the last row to the divider.
-    private static let labelTop: CGFloat = 12.5
+    /// Brand book 4.1 and 7.4: 12pt from the divider to the label, 12 from the
+    /// label to the first row, 12 from the last row to the divider.
+    private static let labelTop: CGFloat = 12
     private static let labelToRows: CGFloat = 12
-    private static let rowsToDivider: CGFloat = 13
+    private static let rowsToDivider: CGFloat = 12
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -99,6 +99,8 @@ struct UpdatesBand: View {
                         if on { UpdateChecker.shared.checkIfDue() }
                     }
             }
+            // Brand book 7.2: every row with a switch is 16pt tall.
+            .frame(height: 16)
             HStack(spacing: 8) {
                 Text(statusText)
                     .font(.caption)
@@ -108,13 +110,15 @@ struct UpdatesBand: View {
                     .lineLimit(1)
                 Spacer()
                 if case .available(let release) = status {
-                    HoverButton(action: { UpdateChecker.open(release.page) }) {
+                    Button(action: { UpdateChecker.open(release.page) }) {
                         Text("Download").font(.caption)
                     }
+                    .buttonStyle(PressedButtonStyle())
                 }
-                HoverButton(action: { Task { await UpdateChecker.shared.check() } }) {
+                Button(action: { Task { await UpdateChecker.shared.check() } }) {
                     Text("Check Now").font(.caption)
                 }
+                .buttonStyle(PressedButtonStyle())
                 .disabled(status == .checking)
             }
         }

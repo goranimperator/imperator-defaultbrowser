@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="Resources/Screenshot.png" width="354" alt="The menu bar panel listing Safari, Google Chrome and Firefox, each with a switch. Google Chrome's switch is on, in brand red.">
+  <img src="Resources/Screenshot.png" width="340" alt="The menu bar panel listing Safari, Google Chrome and Firefox, each with a switch. Google Chrome's switch is on, in brand red.">
 </p>
 
 ## Requirements
@@ -225,15 +225,25 @@ a GitHub release with the zip attached:
 make release VERSION=1.0.0
 ```
 
-Everything that could go wrong is checked before anything changes: `gh` has to be installed, the
-working tree clean, the branch `main`, and neither the tag nor the release may already exist. That
+Everything that could go wrong is checked before anything changes: the working tree clean, the
+branch `main`, the version `x.y.z` or `x.y.z.w` and newer than the last tag, `gh` signed in, and
+neither the tag nor the release may already exist. The `check-version` and `release` targets live
+in `imperator.mk`, the release part every Imperator app shares. That
 pre-flight matters because `release` commits before it tags, so a tag collision discovered late
 would leave a `Release vX` commit with nothing pointing at it.
 
-Tags are plain semver (`v1.0.0`); the release title carries the app name.
+Tags are `v` plus the version (`v1.0.0`, or `v1.0.0.1` for a small fix); the release title
+carries the app name.
 `CFBundleShortVersionString` comes from `VERSION`, and `CFBundleVersion` from
 `git rev-list --count HEAD`, so neither is ever edited by hand. Editing `Info.plist` invalidates the
 signature, so both `dist` and `release` re-sign the bundle afterwards.
+
+```bash
+make readme-screenshot
+```
+
+Replaces `Resources/Screenshot.png` with the real panel, captured from its own window. Nothing is
+switched or saved. The terminal that runs it needs Screen Recording permission.
 
 Run `make verify` first, and confirm the two manual gates still hold.
 

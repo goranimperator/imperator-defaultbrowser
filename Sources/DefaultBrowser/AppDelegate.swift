@@ -54,6 +54,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(1))
                 self?.showPopover()
+                // The window number, so `make readme-screenshot` can capture exactly
+                // this window with `screencapture -l`.
+                try? await Task.sleep(for: .milliseconds(500))
+                if let panel = self?.panel {
+                    print("panel-window \(panel.windowNumber)")
+                    fflush(stdout)
+                }
             }
         }
 

@@ -165,8 +165,9 @@ require(
   /\.onChange\(of: status\)/.test(band) && /onLayoutChanged\(\)/.test(band),
   "the panel is not told to re-measure when the status changes"
 );
-const hoverUses = (band.match(/HoverButton/g) ?? []).length;
-require(hoverUses >= 2, "the Download and Check Now buttons are not HoverButtons");
+// Brand book 7.1: no hover state on a button; the plain pressed style instead.
+const pressedUses = (band.match(/PressedButtonStyle\(\)/g) ?? []).length;
+require(pressedUses >= 2 && !band.includes("HoverButton"), "the Download and Check Now buttons are not plain PressedButtonStyle buttons");
 require(/\.foregroundStyle\(\.secondary\)/.test(band), "the status line is not .secondary");
 
 // 9. The README and CLAUDE.md say what the app does.

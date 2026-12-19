@@ -21,16 +21,18 @@ struct PopoverContentView: View {
     // measurement, the same way MenuBarFolders sizes its grid popover.
     static let panelWidth: CGFloat = 340
     static let headerHeight: CGFloat = 40
-    /// 24pt for the footer switch's full layout box plus the 10pt of padding above
-    /// and below it, which is what every Imperator footer measures. Not the text's
-    /// height: the footer is as tall as its tallest item, and that is the switch.
+    /// The footer row held to 16pt (brand book 7.2) plus the 12pt of padding above
+    /// and below it, which is what every Imperator footer measures.
     /// `tools/verify-panel-layout.mjs` renders this footer next to the brandbook's
     /// own and fails if the two heights differ, or if this constant is wrong.
-    static let footerHeight: CGFloat = 44
-    static let listPadding: CGFloat = 8
-    /// Rows carry a hover fill, so they need enough air between them for the
-    /// highlight to read as one row rather than bleeding into its neighbour.
-    static let rowSpacing: CGFloat = 6
+    static let footerHeight: CGFloat = 40
+    /// The list's inset from the panel edge. With the row's own padding (8 at the
+    /// sides, 6 above and below the 20pt icon) a row's content lands at 16pt from
+    /// the panel edge and 12pt from the dividers, the same as every other band.
+    static let listInsetH: CGFloat = 8
+    static let listInsetV: CGFloat = 6
+    /// 4pt between rows, the same in every reorderable list (proposal, 2026-12-19).
+    static let rowSpacing: CGFloat = 4
     static let maxListHeight: CGFloat = 380
     /// The empty state draws a 36pt glyph plus one line of text where the list would be.
     static let emptyStateHeight: CGFloat = 110
@@ -44,7 +46,7 @@ struct PopoverContentView: View {
         guard browserCount > 0 else { return 0 }
         let rows = CGFloat(browserCount) * BrowserRow.height
         let gaps = CGFloat(browserCount - 1) * rowSpacing
-        return rows + gaps + listPadding * 2
+        return rows + gaps + listInsetV * 2
     }
 
     static func listHeight(browserCount: Int) -> CGFloat {
@@ -91,6 +93,7 @@ struct PopoverContentView: View {
             // Brand book 9.1: the app's own glyph, 16pt, template rendered.
             Image(nsImage: GlobeIcon.statusBarImage(size: 16))
                 .renderingMode(.template)
+                .foregroundStyle(.white)
                 .frame(width: 16, height: 16)
             Text("Imperator DefaultBrowser")
                 .font(.headline)
@@ -149,10 +152,11 @@ struct PopoverContentView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            HoverButton(action: { store.errorMessage = nil }) {
+            Button(action: { store.errorMessage = nil }) {
                 Image(systemName: "xmark")
                     .font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
             .help("Dismiss")
         }
         .foregroundStyle(AppColors.error)
@@ -162,7 +166,7 @@ struct PopoverContentView: View {
 }
 
 /// Brand book 9.2: Open at Login on the left, the actions on the right, 16pt
-/// across and 10pt above and below. Its own view so the layout gate can render it
+/// across and 12pt above and below. Its own view so the layout gate can render it
 /// alone and compare it with the brandbook's footer.
 ///
 /// No Settings button: this app has no settings window. The browser order is
@@ -173,17 +177,19 @@ struct PanelFooter: View {
         HStack {
             LaunchAtLoginToggle()
             Spacer()
-            HoverButton(action: { AboutPanel.show() }) {
+            Button(action: { AboutPanel.show() }) {
                 Text("About")
                     .font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
             .help("About Imperator DefaultBrowser")
-            HoverButton(action: { NSApp.terminate(nil) }) {
+            Button(action: { NSApp.terminate(nil) }) {
                 Text("Quit")
                     .font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
     }
 }

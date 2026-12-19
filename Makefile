@@ -3,12 +3,10 @@ BINARY_NAME = DefaultBrowser
 BUNDLE      = build/$(APP_NAME).app
 DIST        = dist
 ZIP         = $(DIST)/Imperator-DefaultBrowser-$(VERSION).zip
-BUILD_NUMBER = $(shell git rev-list --count HEAD 2>/dev/null || echo 1)
-# `release` commits before it tags, but every variable in it expands first, so
-# the plain count is one short of the commit the tag will point at. `dist` alone
-# commits nothing, and there the plain count is right.
-RELEASE_BUILD_NUMBER = $(shell echo $$(( $(BUILD_NUMBER) + 1 )))
-RELEASE_BRANCH = main
+# The GitHub release notes. check-version, release, the build numbers and the
+# release branch (main) come from imperator.mk, the release part every Imperator
+# app shares (brandbook).
+RELEASE_NOTES = Switch the default web browser from the menu bar. Every installed browser gets its own row; click one and it becomes the default handler for http and https. Drag a row to reorder the list. The app checks once a day whether a newer release is out and tells you in the UPDATES section of the panel; updating is still by hand. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and again after every update you download: right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
 
 # Self-signed identity, not ad-hoc. The app registers a login item through
 # SMAppService, and that registration is keyed to the bundle's designated
@@ -31,7 +29,7 @@ SDK_VERSION = $(shell xcrun --sdk macosx --show-sdk-version)
 PLATFORM_VERSION = -Xlinker -platform_version -Xlinker macos \
 	-Xlinker $(MIN_MACOS) -Xlinker $(SDK_VERSION)
 
-.PHONY: all build clean run install verify dist release check-version check-release icon
+.PHONY: all build clean run install verify dist icon readme-screenshot
 
 all: build
 
@@ -55,6 +53,20 @@ install: build
 
 run: build
 	open "$(BUNDLE)"
+
+# Replace the README screenshot with the real panel, captured from its own window
+# (material and corners included, not a render). The panel opens through
+# --open-panel; nothing is switched or saved. The terminal that runs it needs
+# Screen Recording, because screencapture -l does the capture.
+readme-screenshot: build
+	@"$(BUNDLE)/Contents/MacOS/$(BINARY_NAME)" --open-panel > build/readme-shot.log & \
+	pid=$$!; \
+	for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; grep -q panel-window build/readme-shot.log && break; done; \
+	win=$$(sed -n 's/^panel-window //p' build/readme-shot.log); \
+	if [ -z "$$win" ]; then kill $$pid; echo "no panel window reported"; exit 1; fi; \
+	screencapture -x -o -l $$win Resources/Screenshot.png; \
+	kill $$pid; \
+	echo "Saved: Resources/Screenshot.png (window $$win)"
 
 # Every runnable acceptance gate, in the order GATES.md lists them. Not a
 # dependency of release: verify-launch needs no instance of the app running, and
@@ -100,22 +112,6 @@ icon:
 clean:
 	rm -rf build dist
 
-check-version:
-	@test -n "$(VERSION)" || { echo "Usage: make $(MAKECMDGOALS) VERSION=1.0.0"; exit 1; }
-
-# Everything release needs, checked before it changes anything. release makes a
-# commit before it tags, so a tag that already exists or a missing gh would
-# otherwise leave a "Release vX" commit behind with nothing pointing at it.
-check-release: check-version
-	@command -v gh >/dev/null || { echo "gh is not installed. brew install gh, then gh auth login."; exit 1; }
-	@git diff --quiet && git diff --cached --quiet || { echo "Working tree dirty. Commit first."; exit 1; }
-	@test "$$(git rev-parse --abbrev-ref HEAD)" = "$(RELEASE_BRANCH)" || \
-		{ echo "On $$(git rev-parse --abbrev-ref HEAD), not $(RELEASE_BRANCH). Releases are cut from $(RELEASE_BRANCH)."; exit 1; }
-	@git rev-parse -q --verify "refs/tags/v$(VERSION)" >/dev/null && \
-		{ echo "Tag v$(VERSION) already exists."; exit 1; } || true
-	@gh release view "v$(VERSION)" >/dev/null 2>&1 && \
-		{ echo "Release v$(VERSION) already published."; exit 1; } || true
-
 # Build a distributable zip. Safe: touches nothing in git, nothing on the remote.
 #
 # The version is stamped into the BUILT bundle rather than the source, so a test
@@ -130,19 +126,4 @@ dist: check-version build
 	ditto -c -k --sequesterRsrc --keepParent "$(BUNDLE)" "$(ZIP)"
 	@echo "Packaged: $(ZIP)"
 
-# Bump version, commit, tag, push, publish the GitHub release with the zip attached.
-release: check-release
-	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $(VERSION)" Resources/Info.plist
-	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(RELEASE_BUILD_NUMBER)" Resources/Info.plist
-	# Handed down, so the zip and the source plist agree on the number.
-	$(MAKE) dist VERSION=$(VERSION) BUILD_NUMBER=$(RELEASE_BUILD_NUMBER)
-	git add Resources/Info.plist
-	git commit -m "Release v$(VERSION)"
-	git tag -a v$(VERSION) -m "$(APP_NAME) $(VERSION)"
-	git push origin $(RELEASE_BRANCH)
-	git push origin v$(VERSION)
-	gh release create v$(VERSION) \
-		--title "$(APP_NAME) $(VERSION)" \
-		--notes "Switch the default web browser from the menu bar. Every installed browser gets its own row; click one and it becomes the default handler for http and https. Drag a row to reorder the list. The app checks once a day whether a newer release is out and tells you in the UPDATES section of the panel; updating is still by hand. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and again after every update you download: right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`." \
-		"$(ZIP)#$(APP_NAME) $(VERSION) (macOS)"
-	@echo "Released v$(VERSION)"
+include imperator.mk

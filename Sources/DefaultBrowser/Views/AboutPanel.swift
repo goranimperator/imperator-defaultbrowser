@@ -73,9 +73,18 @@ struct AboutView: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
 
-            Link("goranimperator.com", destination: URL(string: "https://www.goranimperator.com")!)
-                .font(.caption)
-                .foregroundStyle(AppColors.brand)
+            // Brand book 10.3: the version line's colour, never red, never
+            // underlined. A Button, not a Link: a Link turns the pointer into a
+            // pointing hand, and brand book 7.16 keeps the system arrow.
+            Button {
+                NSWorkspace.shared.open(URL(string: "https://www.goranimperator.com")!)
+            } label: {
+                Text("www.goranimperator.com")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(PressedButtonStyle())
+            .help("Open www.goranimperator.com")
 
             Spacer()
         }

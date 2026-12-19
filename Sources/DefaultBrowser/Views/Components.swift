@@ -1,19 +1,13 @@
 import SwiftUI
 import ServiceManagement
 
-/// Brand book §7.1.
-struct HoverButton<Label: View>: View {
-    let action: () -> Void
-    @ViewBuilder let label: () -> Label
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) { label() }
-            .buttonStyle(.plain)
+/// Brand book §7.1: a button has no hover state. Full opacity at all times; the
+/// only feedback is 0.7 while the mouse button is held down.
+struct PressedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
             .foregroundStyle(.primary)
-            .opacity(isHovered ? 1.0 : 0.45)
-            .animation(.easeInOut(duration: 0.2), value: isHovered)
-            .onHover { isHovered = $0 }
+            .opacity(configuration.isPressed ? 0.7 : 1.0)
     }
 }
 
@@ -28,11 +22,9 @@ struct HoverButton<Label: View>: View {
 /// - **A row**, where the switch is the last thing: `bleed` pulls the layout box
 ///   back by exactly the empty margin, so the drawn edge lands on the row's
 ///   padding instead of 12pt inside it, and the row is as tall as its content.
-/// - **The footer**, where a label sits beside it: no bleed. The footer keeps the
-///   full 24pt box, which is what makes every Imperator footer 44pt tall
-///   (24 + the 10pt padding twice) and puts the label about 18pt from the
-///   switch. Bleeding here once shrank this app's footer to 35pt, tighter than
-///   every sibling's.
+/// - **The footer**, where a label sits beside it: no bleed, and the row is held
+///   to 16pt by `LaunchAtLoginToggle` instead (brand book 7.2), which makes every
+///   Imperator footer 40pt tall (16 + the 12pt padding twice).
 ///
 /// Padding rather than a fixed `.frame`: negative padding moves the layout box
 /// and leaves the view, and what it answers a click on, alone. A frame would clip
@@ -72,7 +64,6 @@ struct BrandSwitch: View {
 /// Brand book §7.2. Sits on the left of every popover footer.
 struct LaunchAtLoginToggle: View {
     @State private var isEnabled = SMAppService.mainApp.status == .enabled
-    @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -88,8 +79,8 @@ struct LaunchAtLoginToggle: View {
                     }
                 }
         }
-        .opacity(isHovered ? 1.0 : 0.45)
-        .animation(.easeInOut(duration: 0.2), value: isHovered)
-        .onHover { isHovered = $0 }
+        // Brand book 7.2: the switch keeps a 24pt layout height; the row is held to
+        // 16pt so the footer has the same 12pt gaps as every other band.
+        .frame(height: 16)
     }
 }

@@ -21,8 +21,8 @@ import SwiftUI
 /// produced a confident, wrong answer that moved the switch 3.3pt.
 @MainActor
 enum LayoutProbe {
-    /// Row width inside the popover: 340pt panel less the list's 8pt side padding.
-    private static let rowWidth = 340 - PopoverContentView.listPadding * 2
+    /// Row width inside the popover: 340pt panel less the list's 8pt side inset.
+    private static let rowWidth = 340 - PopoverContentView.listInsetH * 2
 
     static func measureRow() -> Int32 {
         let browser = Browser(
@@ -58,6 +58,9 @@ enum LayoutProbe {
         print("switch frame: x=\(fmt(drawn.minX)) y=\(fmt(drawn.minY)) w=\(fmt(drawn.width)) h=\(fmt(drawn.height))")
         print("trailing gap: \(fmt(host.frame.width - drawn.maxX))")
         print("leading gap: \(fmt(drawn.minX))")
+        // Every gap in the row as drawn: the painted runs from left to right (grip,
+        // icon, name, switch), so the spacing can be read off the real rendering.
+        print("painted runs: \(paintedRuns(host: host).map { "\(fmt($0.lowerBound))-\(fmt($0.upperBound))" }.joined(separator: " "))")
         // The default row must not be marked with a fill any more: the switch
         // is the only thing that says which browser holds the role. Rendered
         // rather than grepped, because "no background modifier in the source"
@@ -181,6 +184,36 @@ enum LayoutProbe {
         return nil
     }
 
+    /// Runs of painted columns in the rendered row, in points from its leading
+    /// edge, merged across gaps narrower than 1.5pt (inside a glyph, between the
+    /// letters of a word), so each run is one part of the row.
+    private static func paintedRuns(host: NSView) -> [ClosedRange<CGFloat>] {
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return [] }
+        rep.size = host.bounds.size
+        host.cacheDisplay(in: host.bounds, to: rep)
+        let scale = CGFloat(rep.pixelsWide) / host.bounds.width
+        var runs: [ClosedRange<CGFloat>] = []
+        var start: Int?
+        var last = -1
+        for x in 0..<rep.pixelsWide {
+            var painted = false
+            for y in 0..<rep.pixelsHigh where (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.1 {
+                painted = true
+                break
+            }
+            guard painted else { continue }
+            if start != nil, CGFloat(x - last) / scale <= 1.5 {
+                last = x
+            } else {
+                if let s = start { runs.append(CGFloat(s) / scale...CGFloat(last + 1) / scale) }
+                start = x
+                last = x
+            }
+        }
+        if let s = start { runs.append(CGFloat(s) / scale...CGFloat(last + 1) / scale) }
+        return runs
+    }
+
     private static func fmt(_ value: CGFloat) -> String {
         String(format: "%.2f", Double(value))
     }
@@ -192,7 +225,6 @@ enum LayoutProbe {
 /// template, not against our own code. Nothing in here is ours to restyle.
 private struct BrandbookLaunchAtLoginToggle: View {
     @State private var isEnabled = false
-    @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -204,8 +236,7 @@ private struct BrandbookLaunchAtLoginToggle: View {
                 .tint(AppColors.brand)
                 .labelsHidden()
         }
-        .opacity(isHovered ? 1.0 : 0.45)
-        .onHover { isHovered = $0 }
+        .frame(height: 16)   // the switch keeps a 24pt layout height (7.2)
     }
 }
 
@@ -214,18 +245,20 @@ private struct BrandbookFooter: View {
         HStack {
             BrandbookLaunchAtLoginToggle()
             Spacer()
-            HoverButton(action: {}) {
+            Button(action: {}) {
                 HStack(spacing: 4) {
                     Image(systemName: "gear")
                     Text("Settings")
                 }
                 .font(.caption)
             }
-            HoverButton(action: {}) {
+            .buttonStyle(PressedButtonStyle())
+            Button(action: {}) {
                 Text("Quit").font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
     }
 }

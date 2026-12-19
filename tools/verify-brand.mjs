@@ -152,7 +152,7 @@ require(
   popover.includes(".padding(.horizontal, 16)") && popover.includes(".padding(.vertical, 12)"),
   "§4.1 header padding is not H:16 V:12"
 );
-require(popover.includes(".padding(.vertical, 10)"), "§4.1 footer padding is not V:10");
+require(popover.includes(".padding(.vertical, 12)") && !popover.includes(".padding(.vertical, 10)"), "§4.1 footer padding is not V:12 (every band is 16 by 12)");
 
 // §7.5 rows. The switch is the only marker of the default browser: no fill
 // behind the active row, and no hover fill on any row. The rules these replaced
@@ -231,8 +231,8 @@ require(
   "§9.2 the footer is not Open at Login, a Spacer, then the actions"
 );
 require(
-  footerCode.includes(".padding(.horizontal, 16)") && footerCode.includes(".padding(.vertical, 10)"),
-  "§9.2 the footer padding is not 16 across and 10 above and below"
+  footerCode.includes(".padding(.horizontal, 16)") && footerCode.includes(".padding(.vertical, 12)"),
+  "§9.2 the footer padding is not 16 across and 12 above and below"
 );
 require(!footerCode.includes("Settings"), "§9.2 a Settings button is back in a footer with no settings window to open");
 

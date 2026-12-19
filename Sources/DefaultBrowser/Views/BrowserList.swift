@@ -43,9 +43,9 @@ struct BrowserList: View {
     /// Brand book 7.18, the house settle for both rows and grids.
     private static let settle = Animation.spring(response: 0.32, dampingFraction: 0.8)
 
-    private static let rowWidth = PopoverContentView.panelWidth - PopoverContentView.listPadding * 2
+    private static let rowWidth = PopoverContentView.panelWidth - PopoverContentView.listInsetH * 2
     private static let pitch = BrowserRow.height + PopoverContentView.rowSpacing
-    private static let firstCenter = PopoverContentView.listPadding + BrowserRow.height / 2
+    private static let firstCenter = PopoverContentView.listInsetV + BrowserRow.height / 2
 
     var body: some View {
         ScrollView {

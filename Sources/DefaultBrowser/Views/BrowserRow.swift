@@ -2,36 +2,43 @@ import SwiftUI
 
 /// One installed browser, one row.
 ///
-/// The switch is the only thing that marks the default browser. No fill behind
-/// the active row and no hover fill: the row carried a brand red background and
-/// a red-tinted hover, which put three different signals on one list. The switch
-/// says which browser holds the http and https roles, the same way the Settings
-/// window's rows do.
+/// The switch at the right is what marks the default browser. Brand book 7.5 has
+/// two kinds of row: a row with tools at its right (rename, delete) marks the
+/// active one with a radio mark at its left, as Imperator CRT Overlay's presets
+/// do; a row with nothing at its right, like this one, carries the switch there.
+/// No fill behind the active row and no hover fill.
 struct BrowserRow: View {
     let browser: Browser
     let isDefault: Bool
     let action: () -> Void
 
     static let height: CGFloat = 32
+    /// The transparent edge an app icon carries at 20pt, measured on Safari, Google
+    /// Chrome and Firefox: 1 to 1.5pt per side. Pulling the icon's layout in by this
+    /// much makes the visible gap on each side of it 8pt, like every other gap in
+    /// the row (Goran, 2026-12-19). The icon is drawn at the same size.
+    static let iconEdge: CGFloat = 1.5
 
     var body: some View {
-        HStack(spacing: 10) {
+        // 8pt between grip, icon and name, the one gap a row uses.
+        HStack(spacing: 8) {
             // Brand book 7.18: the affordance for a row that can be dragged. The
             // drag itself is the list's gesture on the whole row, not on this.
+            // The band label's grey, .secondary (Goran, 2026-12-19).
             DragGrip()
-                .foregroundStyle(Color.gray)
+                .foregroundStyle(.secondary)
                 .help("Drag to reorder")
 
             Image(nsImage: browser.icon)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 20, height: 20)
+                .padding(.horizontal, -Self.iconEdge)
 
-            // Brand book §7.5: .regular when inactive, .medium when active. That
-            // weight is the only thing beside the switch that separates the two,
-            // and it is deliberately quiet.
+            // Brand book §7.5: one weight whether the row is the default or not; the
+            // switch is what marks the default.
             Text(browser.name)
-                .font(.system(size: 13, weight: isDefault ? .medium : .regular))
+                .font(.system(size: 13))
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
                 .truncationMode(.tail)

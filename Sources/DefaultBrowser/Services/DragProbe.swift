@@ -47,7 +47,7 @@ enum DragProbe {
         func point(slot: Int, extra: CGFloat = 0) -> NSPoint {
             let height = panel.contentLayoutRect.height
             let top = PopoverContentView.headerHeight + 1
-                + PopoverContentView.listPadding + BrowserRow.height / 2
+                + PopoverContentView.listInsetV + BrowserRow.height / 2
                 + CGFloat(slot) * (BrowserRow.height + PopoverContentView.rowSpacing)
             return NSPoint(x: x, y: height - top - extra)
         }
