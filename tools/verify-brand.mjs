@@ -111,8 +111,9 @@ require(
 // MenuBarPanel.swift carries the measurement; this only catches it being
 // changed by hand without one.
 require(
-  /static let cornerRadius: CGFloat = 18\.25\b/.test(menuBarPanel),
-  "§13 MenuBarPanel.cornerRadius is not the measured 18.25"
+  /static let cornerRadius: CGFloat = 16\.75\b/.test(menuBarPanel) &&
+    menuBarPanel.includes("cornerCurve = .continuous"),
+  "§6.1 MenuBarPanel's corner is not the measured 16.75pt continuous of macOS 27.3"
 );
 
 // Nothing may go back to NSPopover: it draws 26.25pt from an sdk 27.0 binary
@@ -242,7 +243,7 @@ const components = sources.get("Sources/DefaultBrowser/Views/Components.swift") 
 require(
   components.includes(".toggleStyle(.switch)") &&
     components.includes("static let scale: CGFloat = 0.55") &&
-    components.includes(".scaleEffect(Self.scale)") &&
+    components.includes(".scaleEffect(Self.scale, anchor: anchor)") &&
     components.includes("var tint: Color = AppColors.brand") &&
     components.includes(".tint(tint)"),
   "§7.2 BrandSwitch does not follow the switch spec"
@@ -270,8 +271,9 @@ require(
 // Brandbook: "Toggles carry no .frame". What fixes the row, where the switch is
 // the last thing, is negative padding by the empty margin (`bleed`), which moves
 // the layout box and leaves the hit area alone, the way Imperator MenuBarFolders
-// does it. The footer takes no bleed: it keeps the full 24pt box, which is what
-// makes every Imperator footer 44pt. This app once framed the switch instead,
+// does it. The footer takes no bleed: it keeps the full 24pt box, held to 16pt by
+// LaunchAtLoginToggle, which makes every Imperator footer 40pt, and it scales from
+// its leading edge so the gap to its label is 8pt as drawn. This app once framed the switch instead,
 // shrinking its footer to 35pt, so both halves are pinned.
 //
 // The bearings are derived from the claimed size and the scale rather than typed
@@ -296,7 +298,7 @@ require(
   "§7.2 BrandSwitch carries a .frame: toggles carry none, and a frame clips the hit area"
 );
 require(
-  /BrandSwitch\(label: "Open at Login", isOn: \$isEnabled, bleed: false\)/.test(stripComments(components)),
+  /BrandSwitch\(label: "Open at Login", isOn: \$isEnabled, bleed: false, anchor: \.leading\)/.test(stripComments(components)),
   "§9.2 the footer switch bleeds: it must keep the full 24pt box so the footer is 44pt"
 );
 

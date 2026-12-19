@@ -178,9 +178,10 @@ Key rules:
   it leaves 12.15pt empty on each side. `bleed` pulls the layout box back by exactly that, by
   negative padding, so a row's switch lands on the row's padding (the measured gap is 8pt) and the
   row is as tall as its content. **Never a `.frame`**: the brandbook forbids it and it clips the
-  hit area. Where a label sits beside the switch, in the footer, `bleed` is off and `LaunchAtLoginToggle`
-  holds the row to 16pt instead (brandbook 7.2), so the footer is 40pt like every Imperator footer
-  (12 + 16 + 12). The row's switch is
+  hit area. Where a label sits beside the switch, in the footer, `bleed` is off, the switch scales from its
+  leading edge (`anchor: .leading`) with 8pt spacing so the gap to the label is 8pt as drawn (it was
+  18.5pt from the centre), and `LaunchAtLoginToggle` holds the row to 16pt (brandbook 7.2), so the
+  footer is 40pt like every Imperator footer (12 + 16 + 12). The row's switch is
   `allowsHitTesting(false)`: the row is the control, so it never takes a click of its own, which
   also rules out switching the default browser off, something macOS does not allow. Nothing in the
   app changes the cursor: every hovered element keeps the macOS default arrow
@@ -223,7 +224,8 @@ Key rules:
   `AppIcon.icns` is a black squircle with a white sigil over a thin globe grid, supplied as finished
   artwork rather than generated, so it is the one place the family palette is not followed
 - **Header glyph**: §9.1 now asks for the app's own glyph at 16pt, template rendered, left of the
-  name, and the header has it. The status bar glyph is still 14pt like Imperator AirDrop; §8.1 says
+  name, and the header has it. The globe is drawn 0.5pt inside its image on each side, so it is
+  pulled out by `.padding(.horizontal, -0.5)`: 16pt from the panel edge and 8pt from the name as drawn. The status bar glyph is still 14pt like Imperator AirDrop; §8.1 says
   18pt, which no sibling follows
 
 ## Concurrency

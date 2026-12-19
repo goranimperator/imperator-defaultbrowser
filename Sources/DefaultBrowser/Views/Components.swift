@@ -22,9 +22,11 @@ struct PressedButtonStyle: ButtonStyle {
 /// - **A row**, where the switch is the last thing: `bleed` pulls the layout box
 ///   back by exactly the empty margin, so the drawn edge lands on the row's
 ///   padding instead of 12pt inside it, and the row is as tall as its content.
-/// - **The footer**, where a label sits beside it: no bleed, and the row is held
-///   to 16pt by `LaunchAtLoginToggle` instead (brand book 7.2), which makes every
-///   Imperator footer 40pt tall (16 + the 12pt padding twice).
+/// - **The footer**, where a label sits beside it: no bleed, scaled from its
+///   leading edge so the drawing starts where the box does and the HStack's 8pt is
+///   the gap as drawn (from its centre it was 18.5pt), and the row is held to 16pt
+///   by `LaunchAtLoginToggle` (brand book 7.2), which makes every Imperator footer
+///   40pt tall (16 + the 12pt padding twice).
 ///
 /// Padding rather than a fixed `.frame`: negative padding moves the layout box
 /// and leaves the view, and what it answers a click on, alone. A frame would clip
@@ -43,6 +45,9 @@ struct BrandSwitch: View {
     var bleed = true
     /// Track color when on. Brand red by default; the updates switch passes a neutral.
     var tint: Color = AppColors.brand
+    /// Where the scaled drawing sits in the layout box: the centre for a row, which
+    /// bleeds, the leading edge beside a label (the footer).
+    var anchor: UnitPoint = .center
 
     /// The control's claimed size under the shipped sdk 27 stamp.
     static let unscaled = CGSize(width: 54, height: 24)
@@ -53,7 +58,7 @@ struct BrandSwitch: View {
     var body: some View {
         Toggle(label, isOn: $isOn)
             .toggleStyle(.switch)
-            .scaleEffect(Self.scale)
+            .scaleEffect(Self.scale, anchor: anchor)
             .tint(tint)
             .labelsHidden()
             .padding(.trailing, bleed ? -Self.sideBearing : 0)
@@ -66,10 +71,13 @@ struct LaunchAtLoginToggle: View {
     @State private var isEnabled = SMAppService.mainApp.status == .enabled
 
     var body: some View {
-        HStack(spacing: 6) {
+        // Brand book 7.2: 8pt from the label to the drawn switch. Scaled from its
+        // centre, the switch left 12pt of its 54pt layout box empty on the
+        // label's side and drew the gap at 19pt.
+        HStack(spacing: 8) {
             Text("Open at Login")
                 .font(.caption)
-            BrandSwitch(label: "Open at Login", isOn: $isEnabled, bleed: false)
+            BrandSwitch(label: "Open at Login", isOn: $isEnabled, bleed: false, anchor: .leading)
                 .onChange(of: isEnabled) { _, newValue in
                     do {
                         if newValue { try SMAppService.mainApp.register() }

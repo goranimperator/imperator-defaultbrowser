@@ -104,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         .environment(panelState)
 
         // A MenuBarPanel rather than an NSPopover. macOS 27 draws its own menu
-        // bar panels as plain rounded rectangles: a 17.50 pt corner, no arrow
+        // bar panels as plain rounded rectangles: a 16.75 pt continuous corner, no arrow
         // and no animation, measured off Control Centre's Wi-Fi panel. An
         // NSPopover draws none of that and exposes none of it for adjustment.
         panel = MenuBarPanel(content: contentView, width: PopoverContentView.panelWidth)

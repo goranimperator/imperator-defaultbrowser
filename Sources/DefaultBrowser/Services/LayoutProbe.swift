@@ -227,12 +227,12 @@ private struct BrandbookLaunchAtLoginToggle: View {
     @State private var isEnabled = false
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Text("Open at Login")
                 .font(.caption)
             Toggle("", isOn: $isEnabled)
                 .toggleStyle(.switch)
-                .scaleEffect(0.55)
+                .scaleEffect(0.55, anchor: .leading)   // drawn from the label's side (7.2)
                 .tint(AppColors.brand)
                 .labelsHidden()
         }

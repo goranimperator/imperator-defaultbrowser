@@ -95,6 +95,10 @@ struct PopoverContentView: View {
                 .renderingMode(.template)
                 .foregroundStyle(.white)
                 .frame(width: 16, height: 16)
+                // Brand book 9.1: the globe is drawn 0.5pt inside its 16pt image on each side (measured on a capture);
+                // pulled out so it sits 16pt from the panel edge and 8pt from the
+                // name as drawn.
+                .padding(.horizontal, -0.5)
             Text("Imperator DefaultBrowser")
                 .font(.headline)
             Spacer()
