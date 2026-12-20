@@ -72,10 +72,10 @@ Environment for every runnable gate: macOS 27.2, Xcode 27.2 (27B52), Swift 6.4.2
   EXPECT: SDK_STAMP_OK
   EVIDENCE: automatic-evidence=v1; definition-sha256=52973db7742a8863c1035710ef084fdbbda75fb387c01d6aea80a1549af325b9; exit=0; EXPECT=matched; output-sha256=8ac8efb7c1b17729581f45e301dfa313b54515ea30ebc8d28f271a1df2420580; output-bytes=96; shell=/bin/sh; cwd=/Users/goran/Code/imperator/imperator-menu-bar-default-browser; path=693a388e39bb/33 entries
 
-- [x] G15: The panel reorders with the house lift-and-slide gesture, not a system drag session, and no Settings window remains
+- [x] G15: The panel reorders with Apple's own drag to reorder, nothing rebuilt by hand, and no Settings window remains
   CHECK: node tools/verify-reorder.mjs
   EXPECT: REORDER_OK
-  EVIDENCE: automatic-evidence=v1; definition-sha256=d62660ca284c1de928d3ce797dd08a91527e05a9ed1ee65375cc0f3eea9ac907; exit=0; EXPECT=matched; output-sha256=5fc3bb45d457cc1ffdc52bde842a65a1e46f553ebd6cbee68d720a9428fec72b; output-bytes=238; shell=/bin/sh; cwd=/Users/goran/Code/imperator/imperator-menu-bar-default-browser; path=693a388e39bb/33 entries
+  EVIDENCE: automatic-evidence=v1; definition-sha256=d62660ca284c1de928d3ce797dd08a91527e05a9ed1ee65375cc0f3eea9ac907; exit=0; EXPECT=matched; output-sha256=7ee5fbc0f47caea57c4252e665e0e156e85366634e98b9f47b65e4a10b63b8b0; output-bytes=205; shell=/bin/sh; cwd=/Users/goran/Code/imperator/imperator-menu-bar-default-browser; path=693a388e39bb/33 entries
 
 - [x] G16: The app builds and ships in Swift 6 language mode with Observation
   CHECK: node tools/verify-modern.mjs

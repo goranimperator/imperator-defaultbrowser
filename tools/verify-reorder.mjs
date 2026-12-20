@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Brand book 7.18. The browser list in the panel reorders with the house
-// lift-and-slide gesture, not with a system drag session, and the Settings
-// window that used to hold the reorder is gone.
+// Brand book 7.18. The browser list in the panel reorders with Apple's own drag to
+// reorder, `.reorderable()` with `.reorderContainer(for:)` (macOS 27), and the
+// Settings window that used to hold the reorder is gone.
 //
 // This is a shape check on the source, not a behaviour check: how a reorder
-// feels cannot be read off a file. What it can catch is the regression that
-// matters, someone reaching for `List` + `.onMove` again because it is three
-// lines. That swap is invisible in review and only shows up when you drag a row
-// and nothing moves until you let go.
+// feels cannot be read off a file, and the real drag is driven by
+// tools/verify-panel-drag.mjs. What this catches is the regression that matters:
+// someone reaching for `List` + `.onMove` again, or rebuilding the gesture by
+// hand, which Goran ruled out on 2026-12-20.
 //
-// The arithmetic of where a dragged row lands is asserted for real by
-// `--self-test` (tools/verify-selftest.mjs).
+// The arithmetic of the keyboard moves is asserted for real by `--self-test`
+// (tools/verify-selftest.mjs).
 
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -58,69 +58,38 @@ for (const [shape, label] of [
   require(!listCode.includes(shape), `7.18 ${listPath} reorders with ${label}`);
 }
 
-// The required shapes, in the order a drag goes through them.
+// The required shapes: Apple's reorder on the rows and the stack, the move applied
+// to the list, and the keyboard path beside it.
 const required = [
-  ["DragGesture(minimumDistance: 3", "7.18 rows do not start on a plain 3pt drag"],
-  ["coordinateSpace: .named(", "7.18 the drag is not read in the list's own coordinate space"],
-  [".simultaneousGesture(", "7.18 the drag is not simultaneous, so a click no longer reaches the row"],
-  ["Animation.spring(response: 0.32, dampingFraction: 0.8)", "7.18 the settle spring is not the house value"],
-  [".scaleEffect(isLifted ? 1.03 : 1)", "7.18 the lifted row does not scale to 1.03"],
-  [".zIndex(isLifted ? 1 : 0)", "7.18 the lifted row is not raised above its neighbours"],
-  ["NSHapticFeedbackManager.defaultPerformer.perform(.levelChange", "7.18 no haptic on lift"],
-  ["NSHapticFeedbackManager.defaultPerformer.perform(.alignment", "7.18 no haptic on a slot change"],
+  [".reorderable()", "7.18 the rows are not marked .reorderable()"],
+  [".reorderContainer(for: Browser.self", "7.18 the stack is not a .reorderContainer(for: Browser.self)"],
+  ["difference.apply(to:", "7.18 the dropped move is not applied to the list"],
   ['accessibilityAction(named: "Move Up")', "7.18 no Move Up accessibility action"],
   ['accessibilityAction(named: "Move Down")', "7.18 no Move Down accessibility action"],
-  ["ReorderMath.slot(", "the drop slot is not computed by the tested ReorderMath"],
 ];
 for (const [shape, message] of required) {
   require(listCode.includes(shape), message);
 }
-
-// The lifted shadow: black 0.45, radius 12, y 6.
 require(
-  /\.black\.opacity\(isLifted \? 0\.45 : 0\)/.test(listCode) &&
-    /radius: isLifted \? 12 : 0/.test(listCode) &&
-    /y: isLifted \? 6 : 0/.test(listCode),
-  "7.18 the lifted row's shadow is not black 0.45 / radius 12 / y 6"
+  stripComments(read("Sources/DefaultBrowser/Services/ReorderMath.swift")).includes("extension ReorderDifference"),
+  "7.18 no ReorderDifference apply for the dropped move"
 );
 
-// One write per drop. The commit happens in drop() and move(), never inside the
-// drag handler, so dragging across five slots saves once rather than five times.
-const dragBody = listCode.slice(
-  listCode.indexOf("private func drag("),
-  listCode.indexOf("private func drop(")
-);
-require(dragBody.length > 0, "7.18 no drag handler to check for mid-drag writes");
-require(
-  !dragBody.includes("commitOrder()") && !dragBody.includes("store.reorder("),
-  "7.18 the drag handler writes the order mid-drag instead of once on drop"
-);
-require(
-  listCode.includes("guard order != current.startOrder else { return }"),
-  "7.18 a drop that changed nothing still writes"
-);
+// Not rebuilt by hand: no drag gesture, no lifted row, no slot arithmetic.
+for (const [shape, label] of [
+  ["DragGesture(", "a hand-built DragGesture"],
+  ["lifted", "a hand-built lifted row"],
+  ["ReorderMath.slot(", "hand-built slot arithmetic"],
+]) {
+  require(!listCode.includes(shape), `7.18 ${listPath} reorders with ${label} instead of Apple's own`);
+}
 
-// While a row is lifted, model updates to the order are ignored, or the row
-// being carried would be yanked back by a refresh landing mid-drag.
+// One write per drop. SwiftUI calls the container's closure once, when the row is
+// dropped; the write sits there, and a drop that changed nothing writes nothing.
+const containerBody = listCode.slice(listCode.indexOf(".reorderContainer("), listCode.indexOf(".contextMenu"));
 require(
-  /guard lifted == nil, ids != order else \{ return \}/.test(listCode),
-  "7.18 a model update can reorder the list while a row is lifted"
-);
-
-// A drag must never also switch the default browser. The row's tap gesture can
-// still fire at the end of a drag, and a tap here changes a system setting, so
-// taps are ignored from the lift until just after the drop.
-require(
-  listCode.includes("ignoreTapsUntil = .distantFuture") &&
-    /ignoreTapsUntil = Date\(\)\.addingTimeInterval\(/.test(listCode) &&
-    /guard Date\(\) >= ignoreTapsUntil else \{ return \}/.test(listCode),
-  "a lifted row can still switch the default browser: taps are not ignored across a drag"
-);
-
-// The panel closing under a lifted row must not leave it lifted.
-require(
-  /\.onChange\(of: panelState\.openCount\)/.test(listCode) && /lifted = nil/.test(listCode),
-  "a panel closed mid-drag reopens with the row still lifted"
+  containerBody.includes("store.reorder(to: next)") && containerBody.includes("guard next != browsers else { return }"),
+  "7.18 the drop does not write the order once, or writes a drop that changed nothing"
 );
 
 // 7.18's drag grip: the drawn dot grip, not a stock hamburger symbol, with no hover state.
@@ -163,6 +132,7 @@ for (const [name, sample, pattern] of [
   ["Settings button", 'Text("Settings")', /"Settings/],
   ["Settings window", "settingsWindow = nil", /settingsWindow|showSettingsWindow|SettingsView/],
   ["onMove", ".onMove { }", /\.onMove/],
+  ["hand-built drag", "DragGesture(minimumDistance: 3)", /DragGesture\(/],
 ]) {
   if (!pattern.test(sample)) failures.push(`control failed: the ${name} check does not fire on its own shape`);
 }
@@ -173,7 +143,7 @@ if (failures.length > 0) {
 }
 
 console.log(
-  "The panel list reorders with a positioned-row DragGesture: 3pt start, 1.03 lift, house settle spring, haptics, " +
-    "one write per drop, taps ignored across a drag, keyboard actions, Reset Order in a context menu, no Settings window"
+  "The panel list reorders with Apple's .reorderable() and .reorderContainer(for:), nothing rebuilt by hand, " +
+    "one write per drop, keyboard actions, Reset Order in a context menu, no Settings window"
 );
 console.log("REORDER_OK");

@@ -16,13 +16,4 @@ final class PanelState {
     /// storage: it opens once per launch, and a user who closes it again is not
     /// fought on every status change after.
     var autoExpanded = false
-
-    /// Counts how many times the panel has opened. A view that holds a gesture
-    /// mid-flight resets on it, so a panel closed while a row was lifted (Escape,
-    /// a click outside) does not reopen with the row still in the air.
-    private(set) var openCount = 0
-
-    func panelOpened() {
-        openCount += 1
-    }
 }

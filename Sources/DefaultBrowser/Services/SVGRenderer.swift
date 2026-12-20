@@ -5,13 +5,9 @@ enum SVGRenderer {
         enum Kind {
             case path(String)
             case circle(cx: CGFloat, cy: CGFloat, r: CGFloat)
-            case rect(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat, rx: CGFloat, ry: CGFloat)
             case line(x1: CGFloat, y1: CGFloat, x2: CGFloat, y2: CGFloat)
-            case polyline(points: [CGPoint])
-            case polygon(points: [CGPoint])
         }
         let kind: Kind
-        let shouldFill: Bool
     }
 
     static func render(elements: [Element], size: CGFloat, strokeWidth: CGFloat, color: NSColor = .black) -> NSImage {
@@ -22,14 +18,12 @@ enum SVGRenderer {
             transform.concat()
 
             color.setStroke()
-            color.setFill()
 
             for element in elements {
                 let bezier = makePath(for: element.kind)
                 bezier.lineWidth = strokeWidth
                 bezier.lineCapStyle = .round
                 bezier.lineJoinStyle = .round
-                if element.shouldFill { bezier.fill() }
                 bezier.stroke()
             }
             return true
@@ -42,95 +36,12 @@ enum SVGRenderer {
             return SVGPathParser.parse(d)
         case .circle(let cx, let cy, let r):
             return NSBezierPath(ovalIn: NSRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))
-        case .rect(let x, let y, let w, let h, let rx, let ry):
-            return NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: h), xRadius: rx, yRadius: ry)
         case .line(let x1, let y1, let x2, let y2):
             let p = NSBezierPath()
             p.move(to: NSPoint(x: x1, y: y1))
             p.line(to: NSPoint(x: x2, y: y2))
             return p
-        case .polyline(let points):
-            let p = NSBezierPath()
-            guard let first = points.first else { return p }
-            p.move(to: first)
-            for pt in points.dropFirst() { p.line(to: pt) }
-            return p
-        case .polygon(let points):
-            let p = NSBezierPath()
-            guard let first = points.first else { return p }
-            p.move(to: first)
-            for pt in points.dropFirst() { p.line(to: pt) }
-            p.close()
-            return p
         }
-    }
-
-    static func parseElement(_ svg: String) -> Element? {
-        let s = svg.trimmingCharacters(in: .whitespaces)
-
-        if s.hasPrefix("<path") {
-            guard let d = attr(s, "d") else { return nil }
-            return Element(kind: .path(d), shouldFill: hasFill(s))
-        }
-        if s.hasPrefix("<circle") {
-            guard let cx = numAttr(s, "cx"), let cy = numAttr(s, "cy"), let r = numAttr(s, "r") else { return nil }
-            return Element(kind: .circle(cx: cx, cy: cy, r: r), shouldFill: hasFill(s))
-        }
-        if s.hasPrefix("<rect") {
-            let x = numAttr(s, "x") ?? 0
-            let y = numAttr(s, "y") ?? 0
-            guard let w = numAttr(s, "width"), let h = numAttr(s, "height") else { return nil }
-            let rx = numAttr(s, "rx") ?? 0
-            let ry = numAttr(s, "ry") ?? rx
-            return Element(kind: .rect(x: x, y: y, width: w, height: h, rx: rx, ry: ry), shouldFill: hasFill(s))
-        }
-        if s.hasPrefix("<line") {
-            guard let x1 = numAttr(s, "x1"), let y1 = numAttr(s, "y1"),
-                  let x2 = numAttr(s, "x2"), let y2 = numAttr(s, "y2") else { return nil }
-            return Element(kind: .line(x1: x1, y1: y1, x2: x2, y2: y2), shouldFill: false)
-        }
-        if s.hasPrefix("<polyline") {
-            guard let pts = pointsAttr(s) else { return nil }
-            return Element(kind: .polyline(points: pts), shouldFill: false)
-        }
-        if s.hasPrefix("<polygon") {
-            guard let pts = pointsAttr(s) else { return nil }
-            return Element(kind: .polygon(points: pts), shouldFill: hasFill(s))
-        }
-        if s.hasPrefix("<ellipse") {
-            guard let cx = numAttr(s, "cx"), let cy = numAttr(s, "cy"),
-                  let rx = numAttr(s, "rx"), let ry = numAttr(s, "ry") else { return nil }
-            return Element(kind: .rect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2, rx: rx, ry: ry), shouldFill: hasFill(s))
-        }
-        return nil
-    }
-
-    private static func hasFill(_ s: String) -> Bool {
-        s.contains("fill=\"currentColor\"")
-    }
-
-    private static func attr(_ s: String, _ name: String) -> String? {
-        let pattern = "\(name)=\""
-        guard let start = s.range(of: pattern) else { return nil }
-        let rest = s[start.upperBound...]
-        guard let end = rest.firstIndex(of: "\"") else { return nil }
-        return String(rest[..<end])
-    }
-
-    private static func numAttr(_ s: String, _ name: String) -> CGFloat? {
-        guard let val = attr(s, name) else { return nil }
-        return CGFloat(Double(val) ?? 0)
-    }
-
-    private static func pointsAttr(_ s: String) -> [CGPoint]? {
-        guard let raw = attr(s, "points") else { return nil }
-        let nums = raw.split(whereSeparator: { $0 == " " || $0 == "," }).compactMap { Double($0) }
-        guard nums.count >= 2, nums.count % 2 == 0 else { return nil }
-        var pts: [CGPoint] = []
-        for i in stride(from: 0, to: nums.count, by: 2) {
-            pts.append(CGPoint(x: nums[i], y: nums[i+1]))
-        }
-        return pts
     }
 }
 

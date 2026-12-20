@@ -29,14 +29,13 @@ enum GlobeIcon {
     /// The meridian is an ellipse 9 wide and 20 tall, drawn as four cubic curves
     /// (control offset 0.5523 of each radius).
     private static let elements: [SVGRenderer.Element] = [
-        SVGRenderer.Element(kind: .circle(cx: 12, cy: 12, r: 10), shouldFill: false),
-        SVGRenderer.Element(kind: .line(x1: 2, y1: 12, x2: 22, y2: 12), shouldFill: false),
+        SVGRenderer.Element(kind: .circle(cx: 12, cy: 12, r: 10)),
+        SVGRenderer.Element(kind: .line(x1: 2, y1: 12, x2: 22, y2: 12)),
         SVGRenderer.Element(
             kind: .path(
                 "M12 2C14.485 2 16.5 6.477 16.5 12C16.5 17.523 14.485 22 12 22"
                     + "C9.515 22 7.5 17.523 7.5 12C7.5 6.477 9.515 2 12 2Z"
-            ),
-            shouldFill: false
+            )
         ),
     ]
 

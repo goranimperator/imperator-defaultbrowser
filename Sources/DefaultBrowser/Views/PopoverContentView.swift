@@ -40,8 +40,7 @@ struct PopoverContentView: View {
     static let errorBannerHeight: CGFloat = 52
 
     /// The rows laid end to end with their gaps and the padding around them,
-    /// before the cap. The list positions its rows by hand inside a container of
-    /// exactly this height.
+    /// before the cap. The list's stack of rows is exactly this tall.
     static func listContentHeight(browserCount: Int) -> CGFloat {
         guard browserCount > 0 else { return 0 }
         let rows = CGFloat(browserCount) * BrowserRow.height
@@ -121,9 +120,8 @@ struct PopoverContentView: View {
         }
     }
 
-    /// Brand book 7.14 and 7.18: a ScrollView of rows positioned by hand, so they
-    /// can be lifted and slid. Not a `List`, and not a `LazyVStack`, which would
-    /// lay the rows out where a drag cannot move them.
+    /// Brand book 7.14 and 7.18: a ScrollView of rows that Apple's drag to reorder
+    /// lifts and slides.
     private var browserList: some View {
         BrowserList(onSwitched: onSwitched)
             .frame(height: Self.listHeight(browserCount: store.browsers.count))

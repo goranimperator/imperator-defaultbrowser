@@ -163,7 +163,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The default handler can change from System Settings or from a browser's own
         // prompt while this app sits idle, so rescan every time the popover opens.
         store.refresh()
-        panelState.panelOpened()
         LaunchAtLogin.shared.refresh()
         panel.show(from: button)
         // Active and key, or AppKit draws the switches in their inactive grey and

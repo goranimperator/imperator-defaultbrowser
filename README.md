@@ -264,7 +264,7 @@ Run `make verify` first, and confirm the two manual gates still hold.
 | `Sources/DefaultBrowser/Services/BrowserProbe.swift` | Headless output for the verification flags |
 | `Sources/DefaultBrowser/Services/SelfTest.swift` | Assertions over the pure logic, run by `--self-test` |
 | `Sources/DefaultBrowser/Services/UpdateChecker.swift` | The daily GitHub release check and its notification |
-| `Sources/DefaultBrowser/Services/ReorderMath.swift` | Where a dragged row lands, and how an order changes |
+| `Sources/DefaultBrowser/Services/ReorderMath.swift` | How an order changes: the keyboard moves, and a dropped move applied to the list |
 | `Sources/DefaultBrowser/Services/LayoutProbe.swift` | Rendered row and panel geometry, run by `--measure-row` and `--measure-panel` |
 | `Sources/DefaultBrowser/Services/DragProbe.swift` | A scripted drag and click through the real panel, run by `--drag-probe` |
 | `Sources/DefaultBrowser/Views/` | SwiftUI: panel content, the reorderable list, row, drag grip, UPDATES band, About panel |

@@ -185,15 +185,14 @@ Key rules:
   `allowsHitTesting(false)`: the row is the control, so it never takes a click of its own, which
   also rules out switching the default browser off, something macOS does not allow. Nothing in the
   app changes the cursor: every hovered element keeps the macOS default arrow
-- **Reordering is in the panel**: §7.18's lift-and-slide gesture, rows positioned by hand in a
-  `ScrollView` (`BrowserList`), never a `List` with `.onMove`. The grabbed row follows the pointer
-  and the others spring to their new slots live; the drop only confirms what is already on screen,
-  and writes once. The arithmetic is `ReorderMath`, asserted by `--self-test`. A click on a row
-  switches the default browser and a drag must never do that as well, so taps are ignored from a
-  lift until 0.3s after the drop. The scripted `--drag-probe` shows SwiftUI does not fire the tap
-  after a drag anyway, so that guard is a safety net the probe cannot prove necessary: it costs a
-  0.3s window and stays. `tools/verify-reorder.mjs` gates the shape and `verify-panel-drag.mjs`
-  runs the real thing
+- **Reordering is in the panel**: §7.18, Apple's own drag to reorder: `.reorderable()` on the rows
+  and `.reorderContainer(for: Browser.self)` on the stack in a `ScrollView` (`BrowserList`), never a
+  `List` with `.onMove` and never a gesture built by hand (Goran, 2026-12-20). The grabbed row lifts
+  and the others slide live; SwiftUI hands over the move once, on the drop, and the app writes it
+  once. A click on a row switches the default browser and a drag never does, which `--drag-probe`
+  proves with real mouse events: they move the pointer while it runs. `ReorderMath` holds the
+  keyboard moves and the dropped move's apply, asserted by `--self-test`. `tools/verify-reorder.mjs`
+  gates the shape and `verify-panel-drag.mjs` runs the real thing
 - **Drag grip**: `DragGrip`, the drawn two-by-three dot glyph, never `line.3.horizontal`. It has
   **no hover state** and sits at `.secondary` constantly, the grey of the band labels such as
   UPDATES (brandbook 7.18, decided 2026-12-19)

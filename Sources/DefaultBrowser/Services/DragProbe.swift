@@ -5,8 +5,12 @@ import AppKit
 /// The reorder gesture is the one part of this app a source check cannot vouch for,
 /// and its worst failure is not a list that will not move: it is a drag that also
 /// switches the system's default browser, because the same press that lifts a row
-/// can still end in a tap. This posts mouse events into the panel window and then
-/// reads what happened.
+/// can still end in a tap. This drives the panel and then reads what happened.
+///
+/// The drags are real mouse events through the window server, as a hand makes them,
+/// and move the pointer while they run: Apple's drag to reorder runs a drag session,
+/// and events posted into the window do not start one. The clicks still go into the
+/// panel window.
 ///
 /// It touches nothing of the user's. The browsers are fixed fakes, the switch is a
 /// recorder instead of the LaunchServices setter, and the saved order goes to the
@@ -50,6 +54,17 @@ enum DragProbe {
                 + PopoverContentView.listInsetV + BrowserRow.height / 2
                 + CGFloat(slot) * (BrowserRow.height + PopoverContentView.rowSpacing)
             return NSPoint(x: x, y: height - top - extra)
+        }
+
+        // A real event at a window point: window, then screen with its origin at the
+        // bottom left, then the window server's top-left global space.
+        func hid(_ type: CGEventType, at point: NSPoint) {
+            let onScreen = panel.convertPoint(toScreen: point)
+            let top = NSScreen.screens.first?.frame.maxY ?? onScreen.y
+            CGEvent(
+                mouseEventSource: CGEventSource(stateID: .hidSystemState), mouseType: type,
+                mouseCursorPosition: CGPoint(x: onScreen.x, y: top - onScreen.y), mouseButton: .left
+            )?.post(tap: .cghidEventTap)
         }
 
         func settle(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
@@ -113,16 +128,20 @@ enum DragProbe {
         print("start order: \(start.joined(separator: ","))")
 
         // 1. Drag the first row down onto the third slot.
-        post(.leftMouseDown, at: point(slot: 0))
-        await settle(60)
         let steps = 10
         let from = point(slot: 0), to = point(slot: 2, extra: 4)
+        hid(.mouseMoved, at: from)
+        await settle(100)
+        hid(.leftMouseDown, at: from)
+        await settle(150)
         for step in 1...steps {
             let t = CGFloat(step) / CGFloat(steps)
-            post(.leftMouseDragged, at: NSPoint(x: from.x, y: from.y + (to.y - from.y) * t))
+            hid(.leftMouseDragged, at: NSPoint(x: from.x, y: from.y + (to.y - from.y) * t))
             await settle(40)
         }
-        post(.leftMouseUp, at: to)
+        // The others slide while the row is held; let them settle before the drop.
+        await settle(200)
+        hid(.leftMouseUp, at: to)
 
         let expected = [start[1], start[2], start[0], start[3]]
         _ = await waitUntil { order() == expected }
@@ -145,13 +164,15 @@ enum DragProbe {
         // 2. Drag a row a little and let go where it started: no reorder, no switch.
         guard await ready() else { return unreachable("the second drag") }
         let before = order()
-        post(.leftMouseDown, at: point(slot: 1))
-        await settle(60)
-        post(.leftMouseDragged, at: point(slot: 1, extra: 6))
+        hid(.mouseMoved, at: point(slot: 1))
+        await settle(100)
+        hid(.leftMouseDown, at: point(slot: 1))
+        await settle(150)
+        hid(.leftMouseDragged, at: point(slot: 1, extra: 6))
         await settle(80)
-        post(.leftMouseDragged, at: point(slot: 1))
+        hid(.leftMouseDragged, at: point(slot: 1))
         await settle(80)
-        post(.leftMouseUp, at: point(slot: 1))
+        hid(.leftMouseUp, at: point(slot: 1))
         await settle(grace)
         guard NSApp.isActive, panel.isVisible else { return unreachable("the end of the second drag") }
         report("a drag back to the same slot changes nothing", order() == before, "order \(order().joined(separator: ","))")

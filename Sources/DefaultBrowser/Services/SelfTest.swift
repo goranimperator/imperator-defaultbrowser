@@ -160,22 +160,6 @@ enum SelfTest {
             )
         }
 
-        // Where a dragged row lands. Rows are 32pt in a 38pt pitch, the first
-        // centred at 24, in a list of four.
-        let slot = { (center: CGFloat) in
-            ReorderMath.slot(forRowCenter: center, firstCenter: 24, pitch: 38, count: 4)
-        }
-        expect(slot(24) == 0, "a row resting on the first centre belongs in slot 0")
-        expect(slot(24 + 18) == 0, "a row just under halfway to the next slot stays put")
-        expect(slot(24 + 20) == 1, "a row past halfway to the next slot takes it")
-        expect(slot(24 + 38 * 3) == 3, "a row on the last centre belongs in the last slot")
-        expect(slot(10_000) == 3, "a row dragged far below the list clamps to the last slot")
-        expect(slot(-10_000) == 0, "a row dragged far above the list clamps to the first slot")
-        expect(
-            ReorderMath.slot(forRowCenter: 5, firstCenter: 24, pitch: 38, count: 0) == 0,
-            "an empty list has only slot 0, and no crash"
-        )
-
         let order = ["a", "b", "c", "d"]
         expect(ReorderMath.moved(order, "a", to: 2) == ["b", "c", "a", "d"], "moving a to slot 2")
         expect(ReorderMath.moved(order, "d", to: 0) == ["d", "a", "b", "c"], "moving d to slot 0")
