@@ -1,3 +1,4 @@
+#if PROBES
 import AppKit
 
 /// Drives a real drag and a real click through the real panel, for `--drag-probe`.
@@ -12,9 +13,11 @@ import AppKit
 /// and events posted into the window do not start one. The clicks still go into the
 /// panel window.
 ///
-/// It touches nothing of the user's. The browsers are fixed fakes, the switch is a
+/// It touches no data of the user's. The browsers are fixed fakes, the switch is a
 /// recorder instead of the LaunchServices setter, and the saved order goes to the
-/// scratch directory in `IMPERATOR_STATE_DIR`.
+/// scratch directory in `IMPERATOR_STATE_DIR`, without which the app refuses to
+/// start the probe. It is compiled only into the probe build (`make probes`),
+/// never into a release (brandbook 7.18).
 @MainActor
 enum DragProbe {
     static let browsers: [Browser] = (0..<4).map {
@@ -247,3 +250,4 @@ enum DragProbe {
         return failed ? 1 : 0
     }
 }
+#endif

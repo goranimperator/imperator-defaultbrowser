@@ -57,7 +57,7 @@ Environment for every runnable gate: macOS 27.2, Xcode 27.2 (27B52), Swift 6.4.2
   EXPECT: SELFTEST_OK
   EVIDENCE: automatic-evidence=v1; definition-sha256=3ccf363234f39f4a03ec8333097ef78a773083e73f9ce15d644e44fea9ac72b8; exit=0; EXPECT=matched; output-sha256=88a2f769491ba11e015a991bfad4eecb6568e88087eed627a8b11f1f5ce30761; output-bytes=29; shell=/bin/sh; cwd=/Users/goran/Code/imperator/imperator-menu-bar-default-browser; path=693a388e39bb/33 entries
 
-- [x] G12: No dead declarations, no em or en dashes, and no stale references in source or docs
+- [x] G12: No dead declarations, no em or en dashes, no stale references in source or docs, and no drag probe in the release binary
   CHECK: node tools/verify-hygiene.mjs
   EXPECT: HYGIENE_OK
   EVIDENCE: automatic-evidence=v1; definition-sha256=c281ab8f67a8a274550b69114569b0e552688c1b33c379e0bc59c74102f6ad67; exit=0; EXPECT=matched; output-sha256=685e131f31b5e1e07b0fee85a817a9fbe5110e102917bf82b41895b8bdf27278; output-bytes=138; shell=/bin/sh; cwd=/Users/goran/Code/imperator/imperator-menu-bar-default-browser; path=693a388e39bb/33 entries

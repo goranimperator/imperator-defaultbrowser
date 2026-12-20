@@ -4,16 +4,20 @@
 // two clicks in a row: the brandbook's upgrade runbook (step 3a) asks for that
 // twice because a control can repaint once under some SDK stamps and then stop.
 //
-// Source checks cannot vouch for a gesture. This runs the bundled binary with
-// `--drag-probe`, which posts a real press, drag and release into the real panel
-// window (and a real click after them) and reads what happened. The worst failure
-// is not a list that will not move. It is a drag that also changes the system's
-// default browser, because the press that lifts a row can still end in a tap.
+// Source checks cannot vouch for a gesture. This builds the probe build
+// (`make probes`), runs it with `--drag-probe`, and reads what happened. The probe
+// drags with real mouse events through the window server, because Apple's drag to
+// reorder runs a drag session that events posted into the window do not start, so
+// the pointer moves while it runs; its clicks go into the panel window. The worst
+// failure is not a list that will not move. It is a drag that also changes the
+// system's default browser, because the press that lifts a row can still end in a
+// tap.
 //
-// Nothing of the user's is touched: the probe runs four fake browsers, a recorder
+// No data of the user's is touched: the probe runs four fake browsers, a recorder
 // in place of the LaunchServices setter, and a scratch directory for the saved
 // order. This gate also reads the real default browser before and after, and fails
-// if it moved, as the end-to-end proof of that claim.
+// if it moved, as the end-to-end proof of that claim. The probe is compiled only
+// into the probe build, never into the release (brandbook 7.18).
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -21,9 +25,17 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
+
+const build = spawnSync("make", ["probes"], { cwd: repoRoot, encoding: "utf8" });
+if (build.status !== 0) {
+  console.error(`FAIL make probes failed: ${(build.stderr || build.stdout).trim().split("\n").slice(-3).join(" | ")}`);
+  process.exit(1);
+}
+
 const binary = path.join(
   repoRoot,
   "build",
+  "probes",
   "Imperator DefaultBrowser.app",
   "Contents",
   "MacOS",
@@ -31,7 +43,7 @@ const binary = path.join(
 );
 
 if (!existsSync(binary)) {
-  console.error("FAIL the bundled binary is missing -- run make build");
+  console.error("FAIL the probe build is missing after make probes");
   process.exit(1);
 }
 

@@ -1,6 +1,10 @@
 APP_NAME    = Imperator DefaultBrowser
 BINARY_NAME = DefaultBrowser
 BUNDLE      = build/$(APP_NAME).app
+# The probe build: the same app with `--drag-probe` compiled in. It has a bundle
+# and a SwiftPM scratch directory of its own, so it never becomes the release.
+PROBE_DIR    = build/probes
+PROBE_BUNDLE = $(PROBE_DIR)/$(APP_NAME).app
 DIST        = dist
 ZIP         = $(DIST)/Imperator-DefaultBrowser-$(VERSION).zip
 # The GitHub release notes. check-version, release, the build numbers and the
@@ -29,7 +33,7 @@ SDK_VERSION = $(shell xcrun --sdk macosx --show-sdk-version)
 PLATFORM_VERSION = -Xlinker -platform_version -Xlinker macos \
 	-Xlinker $(MIN_MACOS) -Xlinker $(SDK_VERSION)
 
-.PHONY: all build clean run install verify dist icon readme-screenshot
+.PHONY: all build probes clean run install verify dist icon readme-screenshot
 
 all: build
 
@@ -42,6 +46,19 @@ build:
 	cp Resources/AppIcon.icns "$(BUNDLE)/Contents/Resources/AppIcon.icns"
 	codesign --force --sign "$(CODESIGN_IDENTITY)" "$(BUNDLE)"
 	@echo "Built: $(BUNDLE)"
+
+# `--drag-probe` drives the real pointer through the window server, so it exists
+# only in this build, never in a release (brandbook 7.18). The bundle holds three
+# files, and each is copied over on every build. tools/verify-panel-drag.mjs builds
+# and runs it.
+probes:
+	swift build -c release --scratch-path $(PROBE_DIR)/.build -Xswiftc -DPROBES $(PLATFORM_VERSION)
+	@mkdir -p "$(PROBE_BUNDLE)/Contents/MacOS" "$(PROBE_BUNDLE)/Contents/Resources"
+	cp "$(PROBE_DIR)/.build/release/$(BINARY_NAME)" "$(PROBE_BUNDLE)/Contents/MacOS/$(BINARY_NAME)"
+	cp Resources/Info.plist "$(PROBE_BUNDLE)/Contents/Info.plist"
+	cp Resources/AppIcon.icns "$(PROBE_BUNDLE)/Contents/Resources/AppIcon.icns"
+	codesign --force --sign "$(CODESIGN_IDENTITY)" "$(PROBE_BUNDLE)"
+	@echo "Built: $(PROBE_BUNDLE)"
 
 install: build
 	@pkill -x $(BINARY_NAME) 2>/dev/null || true

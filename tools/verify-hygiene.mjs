@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Repository hygiene: no declaration in the source that nothing uses, no em or
-// en dashes in anything shipped, and no reference to a file that is gone.
+// en dashes in anything shipped, no reference to a file that is gone, and no drag
+// probe in the release binary.
 //
 // The dash rule is a house rule, not a brand book rule: em and en dashes read as
 // machine-written, so hyphens, colons and parentheses are used instead.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 
@@ -125,6 +127,26 @@ for (const file of referenceSources) {
 // test, so the loop above is not passing because it never checks anything.
 if (existsSync(path.join(repoRoot, "tools/definitely-not-here.mjs"))) {
   failures.push("control failed: the existence check reports a missing file as present");
+}
+
+// ------------------------------------------------------------ no probe shipped
+
+// `--drag-probe` drives the real pointer, so it is compiled only into the probe
+// build (`make probes`), never into the release bundle (brandbook 7.18). Read the
+// symbols of the binary itself: a short Swift string such as the flag's name is
+// stored inside the code, where `strings` does not find it.
+const releaseBinary = path.join(repoRoot, "build", "Imperator DefaultBrowser.app", "Contents", "MacOS", "DefaultBrowser");
+const PROBE_SYMBOL = /DragProbe/;
+if (!existsSync(releaseBinary)) {
+  failures.push("the release bundle is missing -- run make build");
+} else {
+  const symbols = execFileSync("nm", [releaseBinary], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const leaked = symbols.split("\n").filter((line) => PROBE_SYMBOL.test(line)).length;
+  if (leaked > 0) failures.push(`the release bundle carries ${leaked} DragProbe symbols: the probe is not behind #if PROBES`);
+}
+// Control: the pattern has to match the mangled symbol the probe compiles to.
+if (!PROBE_SYMBOL.test("_$s14DefaultBrowser10DragProbeO3run5panel5store10panelStates5Int32VAA12MenuBarPanelC_")) {
+  failures.push("control failed: the probe symbol pattern does not match a DragProbe symbol");
 }
 
 // ------------------------------------------------------------------- verdict

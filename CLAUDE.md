@@ -191,8 +191,9 @@ Key rules:
   and the others slide live; SwiftUI hands over the move once, on the drop, and the app writes it
   once. A click on a row switches the default browser and a drag never does, which `--drag-probe`
   proves with real mouse events: they move the pointer while it runs. `ReorderMath` holds the
-  keyboard moves and the dropped move's apply, asserted by `--self-test`. `tools/verify-reorder.mjs`
-  gates the shape and `verify-panel-drag.mjs` runs the real thing
+  keyboard moves, asserted by `--self-test`, and the dropped move's apply, which only the drag probe
+  proves, end to end. `tools/verify-reorder.mjs` gates the shape and `verify-panel-drag.mjs` runs the
+  real thing
 - **Drag grip**: `DragGrip`, the drawn two-by-three dot glyph, never `line.3.horizontal`. It has
   **no hover state** and sits at `.secondary` constantly, the grey of the band labels such as
   UPDATES (brandbook 7.18, decided 2026-12-19)
@@ -276,10 +277,12 @@ out and that the footer matches the brandbook's. The panel window is sized from 
 constant that drifts from the layout opens it clipped or with a gap, and nothing else notices.
 
 `--open-panel` opens the panel at launch so a script can capture it: the status item cannot be
-clicked from outside without Accessibility access. `--drag-probe` posts a real drag and click into
-the real panel against fake browsers, a recorder in place of the switch, and the scratch directory
-in `IMPERATOR_STATE_DIR`, so it cannot touch the default browser or the saved order. Launch it from
-the bundle's own binary with that variable set.
+clicked from outside without Accessibility access. `--drag-probe` drags rows in the real panel with
+real mouse events, against fake browsers, a recorder in place of the switch, and the scratch
+directory in `IMPERATOR_STATE_DIR`, so it cannot touch the default browser or the saved order. It is
+compiled only into the probe build (`make probes`, `#if PROBES`, written to `build/probes`), never
+into a release, because it drives the real pointer; without `IMPERATOR_STATE_DIR` it refuses to
+start. `verify-hygiene.mjs` reads the release binary's symbols to prove the probe is not in it.
 
 Measure the **bundled** binary, never `.build/release`. AppKit draws the
 generation of a control named by the sdk field in `LC_BUILD_VERSION`, and SwiftPM

@@ -9,24 +9,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var store: BrowserStore!
     private let panelState = PanelState()
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        // Brand book §15.2: the name appears in the process list too.
-        ProcessInfo.processInfo.setValue("Imperator DefaultBrowser", forKey: "processName")
-
-        // `--drag-probe` runs the real panel against fixed fake browsers and a
-        // recorder in place of the switch, so a scripted drag cannot change the
-        // system's default browser or the user's saved order.
-        let dragProbe = CommandLine.arguments.contains("--drag-probe")
-        if dragProbe {
-            store = BrowserStore(browsers: DragProbe.browsers)
+    /// The browsers the panel lists. A probe build run with `--drag-probe` lists
+    /// fixed fake browsers and records switches instead of making them, so a
+    /// scripted drag cannot change the system's default browser. Without a
+    /// scratch `IMPERATOR_STATE_DIR` it refuses to run, so it cannot save over the
+    /// user's order either.
+    private static func makeStore() -> BrowserStore {
+#if PROBES
+        if CommandLine.arguments.contains("--drag-probe") {
+            guard let scratch = ProcessInfo.processInfo.environment["IMPERATOR_STATE_DIR"], !scratch.isEmpty else {
+                print("DRAG_PROBE_REFUSED: IMPERATOR_STATE_DIR is not set, so a drag would save over the real order")
+                exit(3)
+            }
+            let store = BrowserStore(browsers: DragProbe.browsers)
             store.switcher = { browser in
                 DragProbe.switchRequests.append(browser.bundleID)
                 return nil
             }
-        } else {
-            store = BrowserStore()
-            store.refresh()
+            return store
         }
+#endif
+        let store = BrowserStore()
+        store.refresh()
+        return store
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Brand book §15.2: the name appears in the process list too.
+        ProcessInfo.processInfo.setValue("Imperator DefaultBrowser", forKey: "processName")
+
+        store = Self.makeStore()
 
         setupStatusItem()
         setupPopover()
@@ -64,7 +76,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        if dragProbe {
+#if PROBES
+        if CommandLine.arguments.contains("--drag-probe") {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(1))
                 guard let self else { return }
@@ -73,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 exit(await DragProbe.run(panel: self.panel, store: self.store, panelState: self.panelState))
             }
         }
+#endif
 
         // Brand book 6.1's click-outside dismissal lives in MenuBarPanel now,
         // which owns the same monitor and the same exception for the status

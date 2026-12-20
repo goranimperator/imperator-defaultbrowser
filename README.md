@@ -124,8 +124,8 @@ make install
 ```
 
 Builds release with SPM, bundles as `.app`, codesigns with the self-signed `Imperator Dev` identity,
-installs to `/Applications`, and launches. Other targets: `make run`, `make build`, `make verify`,
-`make clean`.
+installs to `/Applications`, and launches. Other targets: `make run`, `make build`, `make probes`,
+`make verify`, `make clean`.
 
 Signing uses a stable identity rather than ad-hoc on purpose. The login item registration is keyed
 to the bundle's designated requirement, and ad-hoc signing mints a new hash on every build, so each
@@ -183,7 +183,7 @@ The binary carries a few headless flags the checks use, and they are handy on th
 ```
 
 ```bash
-IMPERATOR_STATE_DIR=/tmp/imperator-probe "build/Imperator DefaultBrowser.app/Contents/MacOS/DefaultBrowser" --drag-probe
+IMPERATOR_STATE_DIR=/tmp/imperator-probe "build/probes/Imperator DefaultBrowser.app/Contents/MacOS/DefaultBrowser" --drag-probe
 ```
 
 ```bash
@@ -196,10 +196,12 @@ and it changes a real system setting. `--self-test` reads and changes nothing.
 `--open-panel` opens the panel a second after launch, so a script can capture it: the status item
 cannot be clicked from outside without Accessibility access.
 
-`--drag-probe` posts a real drag and a real click into the real panel and checks that the drag
-reorders and saves, that it never switches the default, and that a plain click does. It runs against
-four fake browsers, a recorder in place of the switch, and the scratch directory in
-`IMPERATOR_STATE_DIR`, so it cannot touch your default browser or your saved order.
+`--drag-probe` drags rows in the real panel and checks that a drag reorders and saves, that it
+never switches the default, and that a plain click does. It exists only in the probe build that
+`make probes` writes to `build/probes`, never in a release. Its drags are real mouse events through
+the window server, so the pointer moves while it runs. It runs against four fake browsers, a
+recorder in place of the switch, and the scratch directory in `IMPERATOR_STATE_DIR`, and refuses to
+start without one, so it cannot touch your default browser or your saved order.
 
 `--measure-row` and `--measure-panel` render the real views offscreen and print their geometry.
 Run them from the bundled binary rather than `.build/release`: AppKit draws the generation of a
@@ -266,7 +268,7 @@ Run `make verify` first, and confirm the two manual gates still hold.
 | `Sources/DefaultBrowser/Services/UpdateChecker.swift` | The daily GitHub release check and its notification |
 | `Sources/DefaultBrowser/Services/ReorderMath.swift` | How an order changes: the keyboard moves, and a dropped move applied to the list |
 | `Sources/DefaultBrowser/Services/LayoutProbe.swift` | Rendered row and panel geometry, run by `--measure-row` and `--measure-panel` |
-| `Sources/DefaultBrowser/Services/DragProbe.swift` | A scripted drag and click through the real panel, run by `--drag-probe` |
+| `Sources/DefaultBrowser/Services/DragProbe.swift` | A scripted drag and click through the real panel, run by `--drag-probe` in the probe build only |
 | `Sources/DefaultBrowser/Views/` | SwiftUI: panel content, the reorderable list, row, drag grip, UPDATES band, About panel |
 | `Resources/` | `Info.plist`, `AppIcon.icns`, and the `AppIcon.png` and `Screenshot.png` this README shows |
 | `tools/` | The gate oracles behind `GATES.md` |
