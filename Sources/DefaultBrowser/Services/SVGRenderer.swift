@@ -1,6 +1,7 @@
 import AppKit
 
-enum SVGRenderer {
+/// Stateless, and `nonisolated` so `render`'s drawing handler is too: AppKit calls an image's drawing handler on whatever thread draws the image (NSImage.h), and a handler formed in main actor code traps off the main thread.
+nonisolated enum SVGRenderer {
     struct Element {
         enum Kind {
             case path(String)
@@ -47,7 +48,7 @@ enum SVGRenderer {
 
 // MARK: - SVG Path Data Parser
 
-enum SVGPathParser {
+nonisolated enum SVGPathParser {
     static func parse(_ d: String) -> NSBezierPath {
         let path = NSBezierPath()
         var sc = Scanner(d)
@@ -240,7 +241,7 @@ enum SVGPathParser {
 
 // MARK: - Path Scanner
 
-private struct Scanner {
+nonisolated private struct Scanner {
     private let chars: [Character]
     private var idx: Int
 
@@ -297,7 +298,7 @@ private struct Scanner {
     }
 }
 
-private extension CGPoint {
+nonisolated private extension CGPoint {
     static func + (lhs: CGPoint, rhs: CGPoint) -> CGPoint {
         CGPoint(x: lhs.x + rhs.x, y: lhs.y + rhs.y)
     }

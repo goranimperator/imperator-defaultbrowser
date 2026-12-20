@@ -10,7 +10,7 @@ ZIP         = $(DIST)/Imperator-DefaultBrowser-$(VERSION).zip
 # The GitHub release notes. check-version, release, the build numbers and the
 # release branch (main) come from imperator.mk, the release part every Imperator
 # app shares (brandbook).
-RELEASE_NOTES = Switch the default web browser from the menu bar. Every installed browser gets its own row; click one and it becomes the default handler for http and https. Drag a row to reorder the list. The app checks once a day whether a newer release is out and tells you in the UPDATES section of the panel; updating is still by hand. Requires macOS 27.3. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and again after every update you download: right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
+RELEASE_NOTES = Switch the default web browser from the menu bar. Every installed browser gets its own row; click one and it becomes the default handler for http and https. Drag a row to reorder the list. The app checks once a day whether a newer release is out and tells you in the UPDATES section of the panel; updating is still by hand. New in 1.2.0.0: switching to another app, for example with Cmd-Tab, closes the panel until you click the globe again. The panel opens and closes at once, with no animation. A row you drag glides into its new place when you let go. The copyright line in the About window is easier to read. Requires macOS 27.3. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and again after every update you download: right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
 
 # Self-signed identity, not ad-hoc. The app registers a login item through
 # SMAppService, and that registration is keyed to the bundle's designated
@@ -110,7 +110,7 @@ verify: build
 	node tools/verify-updates.mjs
 	node tools/verify-modern.mjs
 	node tools/verify-clean-build.mjs
-	@echo "All runnable gates passed. GATES.md G9 and G10 are manual."
+	@echo "All runnable gates passed. GATES.md G9, G10 and G22 are manual."
 
 # Resources/AppIcon.icns is the artwork itself and is checked in, so there is
 # nothing to generate it from. This target only re-cuts the README preview from

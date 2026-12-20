@@ -11,7 +11,7 @@ otherwise stamp the deployment target there, so the stamp would stop following X
 `tools/verify-sdk-stamp.mjs` gates both halves, because losing it is a purely visual regression that
 would ship unnoticed. The minimum is macOS 27.3, as for every Imperator app (Goran, 2026-12-19).
 
-Full procedure: `~/Code/imperator/imperator-apps-brandbook/MACOS27-APP-UPGRADE.md`.
+Full procedure: `~/Code/imperator/imperator-apps-brandbook/APP-UPGRADE.md`, steps 2 and 3.
 
 ## Build
 
@@ -71,10 +71,10 @@ The same gates with their recorded evidence, through the ledger:
 node ~/.claude/skills/unlazy/scripts/gate-check.mjs GATES.md
 ```
 
-`GATES.md` holds the acceptance gates with their evidence. Twelve are runnable (`tools/verify-*.mjs`
-plus `swift build` and `make build`), two are manual: the live default-browser switch, because it
-mutates a real system setting, and the rendered UI. Add a gate rather than a comment when a
-behaviour needs protecting.
+`GATES.md` holds the acceptance gates with their evidence. Nineteen are runnable (the seventeen
+`tools/verify-*.mjs` plus `swift build` and `make build`), three are manual: the live default-browser
+switch, because it mutates a real system setting, the rendered UI, and the update check against the
+real GitHub release. Add a gate rather than a comment when a behaviour needs protecting.
 
 Pure logic lives behind `--self-test`, asserted in `Services/SelfTest.swift` and gated by
 `tools/verify-selftest.mjs`. There is no XCTest target on purpose: making one would mean splitting
@@ -87,7 +87,9 @@ anywhere in the repository, and on a documented path that no longer exists.
 
 ## Architecture
 
-- **SPM** (Package.swift): tools 6.4, `swiftLanguageMode(.v6)`, macOS 27.3 minimum
+- **SPM** (Package.swift): tools 6.4, the house Swift settings (`swiftLanguageMode(.v6)`,
+  `defaultIsolation(MainActor.self)`, `NonisolatedNonsendingByDefault`,
+  `InferIsolatedConformances`, `MemberImportVisibility`), macOS 27.3 minimum
 - **LSUIElement**: menu bar only, no dock icon
 - **MVVM**: `BrowserStore` (`@Observable`) → views
 - **Persistence**: `~/Library/Application Support/ImperatorDefaultBrowser/order.json` (browser order only)
@@ -96,22 +98,26 @@ anywhere in the repository, and on a documented path that no longer exists.
 
 - `NSStatusItem` + `MenuBarPanel`, an app-drawn `NSPanel`, not an `NSPopover`. `NSPopover` draws
   its own frame, exposes no radius, and neither frame it draws is the one macOS puts in the menu
-  bar. Do not go back to it. The measurements are in `MenuBarPanel.swift`; do not restate them from
+  bar. Do not go back to it. The measurements are in brandbook 6.1; do not restate them from
   memory
 - Status bar glyph and popover header glyph are a plain globe drawn in `GlobeIcon` (outline, equator,
   one meridian, no check mark), rendered through `SVGRenderer` to an `NSImage` with
   `isTemplate = true`, 14pt like Imperator AirDrop. Its stroke is 1.1pt at 14pt, measured off
   Finder's and Terminal's menu bar frames (2.03px against 1.98px on a Retina display); keep it
   matched to its neighbours
-- `SVGRenderer.swift` is a verbatim copy of the one in imperator-menu-bar-folders. Only its
-  `.path` case is reached here, but do not strip the unused `circle`, `rect`, `line`, `polyline`
-  and `polygon` cases: keeping the file identical is what lets a parser fix move between the apps
-  by copying it across
+- `SVGRenderer.swift` began as a copy of the one in imperator-menu-bar-folders, with the shapes
+  this app never draws removed: the globe uses `.circle`, `.line` and `.path`. A parser fix in either app
+  is carried to the other by hand. Both are `nonisolated`, so the drawing handler is too (brandbook
+  7.21)
 - Popover height is calculated from constants in `PopoverContentView` and pushed into
   `MenuBarPanel.contentHeight`, the same way MenuBarFolders sizes its grid, so the panel never
   opens clipped
 - The global mouse-down monitor skips clicks inside the status item's own window; closing there too
   races with the button's toggle and swallows the open
+- The app going to the back closes the panel (`didResignActiveNotification`), and
+  `hidesOnDeactivate` is false: a panel AppKit only hid kept its monitors. A click on the status
+  item resigns the app before the item's action arrives, so the panel stays open while the mouse
+  button is down on the item and the toggle closes it (brandbook 6.1)
 - `BrowserService` filters LaunchServices handlers by application directory, which is what keeps
   Playwright's and Puppeteer's cached browsers out of the list
 - Switching goes through `LSSetDefaultHandlerForURLScheme` because
@@ -138,7 +144,7 @@ Sources/DefaultBrowser/
   ViewExtensions.swift    # .expandTapTarget()
   Models/Browser.swift
   Services/               # BrowserService, BrowserStore, BrowserOrderStore, UpdateChecker, ReorderMath, GlobeIcon, SVGRenderer, BrowserProbe, SelfTest, LayoutProbe, DragProbe
-  Views/                  # PopoverContentView, BrowserList, BrowserRow, UpdatesBand, PanelState, AboutPanel, Components, DragGrip
+  Views/                  # PopoverContentView, BrowserList, BrowserRow, UpdatesBand, PanelState, AboutPanel, Components, DragGrip, DropLanding
 tools/                    # the verify-*.mjs gate oracles
 Resources/                # Info.plist, AppIcon.icns (the artwork), AppIcon.png (README preview), Screenshot.png (README panel capture)
 ```
@@ -189,7 +195,8 @@ Key rules:
   and `.reorderContainer(for: Browser.self)` on the stack in a `ScrollView` (`BrowserList`), never a
   `List` with `.onMove` and never a gesture built by hand (Goran, 2026-12-20). The grabbed row lifts
   and the others slide live; SwiftUI hands over the move once, on the drop, and the app writes it
-  once. A click on a row switches the default browser and a drag never does, which `--drag-probe`
+  once, and `DropLanding` glides the dropped row into its place (private API, §7.18). A click on a
+  row switches the default browser and a drag never does, which `--drag-probe`
   proves with real mouse events: they move the pointer while it runs. `ReorderMath` holds the
   keyboard moves, asserted by `--self-test`, and the dropped move's apply, which only the drag probe
   proves, end to end. `tools/verify-reorder.mjs` gates the shape and `verify-panel-drag.mjs` runs the
@@ -230,11 +237,15 @@ Key rules:
 
 ## Concurrency
 
-The target is in Swift 6 language mode. Everything in the app is `@MainActor`,
-which is what makes that cheap: the only thing that blocked it was a plain static
-image cache in `GlobeIcon`. Do not drop back to `.v5` to silence a new
-diagnostic. Each one this migration produced was a real main-thread assumption
-that was not written down:
+The target builds with the house Swift settings, what Xcode 27 gives a new app, in
+Swift 6 mode (brandbook, Toolchain and SDK): `swiftLanguageMode(.v6)`,
+`defaultIsolation(MainActor.self)`, `NonisolatedNonsendingByDefault`,
+`InferIsolatedConformances` and `MemberImportVisibility`. Everything is
+`@MainActor` unless it says otherwise, which is what makes Swift 6 cheap here: the
+only thing that blocked the language mode was a plain static image cache in
+`GlobeIcon`. Do not drop back to `.v5` to silence a new diagnostic. Each one the
+Swift 6 migration produced was a real main-thread assumption that was not written
+down:
 
 - `BrowserService.makeDefault` is `async`. The nested-callback version captured a
   non-Sendable closure inside AppKit's own `@Sendable` completion handler, and
@@ -244,6 +255,20 @@ that was not written down:
   so two polls cannot both write `errorMessage`
 - `MenuBarPanel` uses `isolated deinit`. A plain deinit is nonisolated and cannot
   touch the monitor handles, which are `Any?` and therefore not Sendable
+
+What runs off the main thread says so. A closure the compiler takes for main actor
+code and a framework calls on another thread compiles cleanly and traps when it runs:
+
+- `SVGRenderer`, `SVGPathParser` and the path scanner are `nonisolated`. NSImage
+  may call the drawing handler `SVGRenderer.render` builds on whatever thread draws
+  the image (NSImage.h). As main actor code that handler trapped in
+  `dispatch_assert_queue` when the globe was drawn on a background thread
+  (measured 2026-12-20); nonisolated, it draws
+- `LaunchAtLogin.readStatus()` is `@concurrent`: under
+  `NonisolatedNonsendingByDefault` a plain `nonisolated async` function runs on its
+  caller's actor, which here is the main actor
+- The notification delegate methods in `UpdateChecker` are `nonisolated` and hop to
+  the main actor for the one thing they change
 
 `tools/verify-modern.mjs` gates the language mode, the absence of
 `ObservableObject`, and the shape of the confirmation poll.
@@ -262,7 +287,8 @@ The update check is deliberate network code. Do not remove it as network code no
 do not widen what it sends. `tools/verify-updates.mjs` pins the request, the headers, the permission
 timing and the link restriction, and checks that the README says the same.
 
-It only works while the repo is public and releases are tagged `vX.Y.Z`. Overwriting a release
+It only works while the repo is public and release tags are `v` plus the version (`vX.Y.Z` or
+`vX.Y.Z.W`). Overwriting a release
 briefly makes `releases/latest` point at the previous one or answer 404, which the checker treats as
 a failed check and retries within the hour.
 
@@ -293,7 +319,9 @@ produced a confident wrong answer that moved the switch 3.3pt the wrong way.
 
 ## Conventions
 
-- `@MainActor` on store and delegate classes
+- `defaultIsolation(MainActor.self)` makes `@MainActor` the default. The explicit
+  `@MainActor` on store and delegate classes predates it and stays; what is worth
+  writing now is `nonisolated` or `@concurrent` on what runs off the main thread
 - Bundle identifiers are never compared with `==`. Use `Browser.hasBundleID(_:)` or
   `BrowserStore.isDefault(_:)`, because LaunchServices does not always echo an identifier back in
   the case the app's Info.plist spells it

@@ -49,13 +49,15 @@ seconds to propagate the change; the row updates straight away and the app verif
 background.
 
 The panel is drawn by the app rather than by `NSPopover`, which is what lets it carry the corner
-macOS 27 actually draws in the menu bar. There is no arrow and no open or close animation, because
-the system's own menu bar panels have neither. The numbers behind that live in
-[`MenuBarPanel.swift`](Sources/DefaultBrowser/MenuBarPanel.swift).
+macOS 27.3 draws on its own menu bar panels: 16.75 points, continuous, measured off Control Centre's
+Sound panel. There is no arrow and no open or close animation, because the system's own menu bar
+panels have neither. The panel closes when you click outside it, press Escape, or switch to another
+app, for example with Cmd-Tab.
 
 **Reordering.** Drag a row to put the browsers in the order you want. The row you grab lifts and
 follows the pointer while the others slide out of its way, so the drop only confirms what is already
-on screen. The order is saved to `~/Library/Application Support/ImperatorDefaultBrowser/order.json`.
+on screen. When you let go, the row glides into its place. The glide uses a private part of SwiftUI:
+if a later macOS changes it, the row jumps into place instead. The order is saved to `~/Library/Application Support/ImperatorDefaultBrowser/order.json`.
 Right-click the list and choose **Reset Order** to go back to alphabetical. Rows can also be moved
 from the keyboard: VoiceOver exposes **Move Up** and **Move Down** on every row.
 
@@ -147,8 +149,9 @@ default detection, ordering, brand book compliance, launch smoke test, app icon,
 self-test, repository hygiene, the packaged release, the SDK stamp, the reorder gesture, the
 rendered row geometry, the panel's layout against the brandbook's, a scripted drag through the real
 panel, the update checker's contract and the Swift 6 settings. It quits any running instance first,
-because the launch smoke test needs the field clear. Two gates are deliberately manual, the live
-default-browser switch because it mutates a real system setting, and how the rendered UI looks.
+because the launch smoke test needs the field clear. Three gates are deliberately manual: the live
+default-browser switch, because it mutates a real system setting, how the rendered UI looks, and the
+update check against the real GitHub release.
 
 The same gates with their recorded evidence, through the ledger:
 
@@ -213,17 +216,17 @@ switch is a different size under each.
 Build a zip without touching git or the remote:
 
 ```bash
-make dist VERSION=1.0.0
+make dist VERSION=x.y.z
 ```
 
 The version is stamped into the built bundle rather than into the source, so a test zip reports the
 version it would ship as without dirtying the working tree.
 
-Cut a full release. This bumps `Resources/Info.plist`, commits, tags `v1.0.0`, pushes, and publishes
+Cut a full release. This bumps `Resources/Info.plist`, commits, tags `vx.y.z`, pushes, and publishes
 a GitHub release with the zip attached:
 
 ```bash
-make release VERSION=1.0.0
+make release VERSION=x.y.z
 ```
 
 Everything that could go wrong is checked before anything changes: the working tree clean, the
@@ -233,7 +236,7 @@ in `imperator.mk`, the release part every Imperator app shares. That
 pre-flight matters because `release` commits before it tags, so a tag collision discovered late
 would leave a `Release vX` commit with nothing pointing at it.
 
-Tags are `v` plus the version (`v1.0.0`, or `v1.0.0.1` for a small fix); the release title
+Tags are `v` plus the version (`vx.y.z`, or `vx.y.z.w` for a small fix); the release title
 carries the app name.
 `CFBundleShortVersionString` comes from `VERSION`, and `CFBundleVersion` from
 `git rev-list --count HEAD`, so neither is ever edited by hand. Editing `Info.plist` invalidates the
@@ -246,17 +249,18 @@ make readme-screenshot
 Replaces `Resources/Screenshot.png` with the real panel, captured from its own window. Nothing is
 switched or saved. The terminal that runs it needs Screen Recording permission.
 
-Run `make verify` first, and confirm the two manual gates still hold.
+Run `make verify` first, and confirm the three manual gates still hold.
 
 ## Layout
 
 | Path | Role |
 |------|------|
-| `Package.swift` | SwiftPM manifest: tools 6.4, Swift 6 language mode, macOS 27.3 minimum |
+| `Package.swift` | SwiftPM manifest: tools 6.4, macOS 27.3 minimum, and what Xcode 27 gives a new app in Swift 6 mode: Swift 6, `defaultIsolation(MainActor.self)`, `NonisolatedNonsendingByDefault`, `InferIsolatedConformances`, `MemberImportVisibility` |
 | `Sources/DefaultBrowser/main.swift` | Entry point, `.accessory` activation policy, forced dark mode, headless flags |
 | `Sources/DefaultBrowser/AppDelegate.swift` | Status item, panel, app menu with Cmd+Q, the update checker's start |
 | `Sources/DefaultBrowser/MenuBarPanel.swift` | The menu bar panel itself: surface, corner, placement, dismissal |
 | `Sources/DefaultBrowser/AppColors.swift` | Brand colour |
+| `Sources/DefaultBrowser/ViewExtensions.swift` | `.expandTapTarget()`, which makes a view's whole frame take the click |
 | `Sources/DefaultBrowser/Models/Browser.swift` | One installed browser, plus case-insensitive identifier matching |
 | `Sources/DefaultBrowser/Services/BrowserService.swift` | LaunchServices discovery, filtering, and the two-path setter |
 | `Sources/DefaultBrowser/Services/BrowserStore.swift` | `@MainActor @Observable`, optimistic update and confirmation polling |
@@ -269,7 +273,15 @@ Run `make verify` first, and confirm the two manual gates still hold.
 | `Sources/DefaultBrowser/Services/ReorderMath.swift` | How an order changes: the keyboard moves, and a dropped move applied to the list |
 | `Sources/DefaultBrowser/Services/LayoutProbe.swift` | Rendered row and panel geometry, run by `--measure-row` and `--measure-panel` |
 | `Sources/DefaultBrowser/Services/DragProbe.swift` | A scripted drag and click through the real panel, run by `--drag-probe` in the probe build only |
-| `Sources/DefaultBrowser/Views/` | SwiftUI: panel content, the reorderable list, row, drag grip, UPDATES band, About panel |
+| `Sources/DefaultBrowser/Views/PopoverContentView.swift` | The panel's content: header, browser list, UPDATES band and footer, and the height the window opens at |
+| `Sources/DefaultBrowser/Views/BrowserList.swift` | The browser list: Apple's drag to reorder, the VoiceOver moves, and **Reset Order** |
+| `Sources/DefaultBrowser/Views/BrowserRow.swift` | One browser: grip, icon, name and switch |
+| `Sources/DefaultBrowser/Views/DragGrip.swift` | The two-by-three dot grip at the left of a row |
+| `Sources/DefaultBrowser/Views/DropLanding.swift` | Glides a dropped browser row into its place: gives the drag image the place's frame, through SwiftUI's private drop view (brandbook 7.18) |
+| `Sources/DefaultBrowser/Views/UpdatesBand.swift` | The **UPDATES** band: the daily-check switch, **Check Now** and **Download** |
+| `Sources/DefaultBrowser/Views/PanelState.swift` | What the panel and its window share: whether **UPDATES** is open |
+| `Sources/DefaultBrowser/Views/Components.swift` | Shared controls: the pressed button style, the switch, and **Open at Login** |
+| `Sources/DefaultBrowser/Views/AboutPanel.swift` | The About panel |
 | `Resources/` | `Info.plist`, `AppIcon.icns`, and the `AppIcon.png` and `Screenshot.png` this README shows |
 | `tools/` | The gate oracles behind `GATES.md` |
 

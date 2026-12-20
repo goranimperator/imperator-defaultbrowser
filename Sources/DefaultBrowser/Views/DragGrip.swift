@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Brand book §7.18. Lucide `grip-vertical`, two columns of three dots: the
-/// affordance at the left of a row the user can drag to reorder.
+/// Brand book §7.18. Two columns of three dots: the affordance at the left of a
+/// row the user can drag to reorder.
 ///
-/// The sizes are half-points, not the 3.33pt and 1.67pt that Lucide's 24-unit
-/// box gives at 20pt. A fraction like that falls between device pixels, and each
+/// The sizes are half-points, not the 3.33pt and 1.67pt that a 24-unit icon box
+/// gives at 20pt. A fraction like that falls between device pixels, and each
 /// dot rounds by where it happens to land, so they come out visibly unequal.
 /// Half-points are exact at 2x: 7px dots, 3px between columns, 5px between rows.
 ///
@@ -15,11 +15,9 @@ import SwiftUI
 /// The grip is the affordance only. The whole row is the drag target, through
 /// the list's reorder container, rather than these 8.5 points of it.
 ///
-/// No hover state. Brand book §7.18 still describes a `.tertiary` to
-/// `Color.gray` crossfade driven by the row's hover, but that rule is out of
-/// date: the grip sits at the hovered weight, `Color.gray`, all the time. A grip
-/// that is only legible once the pointer is already on the row advertises the
-/// drag to someone who has found it anyway.
+/// No hover state: the grip is `.secondary` all the time (brand book §7.18). A
+/// grip that is only legible once the pointer is already on the row advertises
+/// the drag to someone who has found it anyway.
 ///
 /// The colour is the caller's, set with `foregroundStyle`, the same as
 /// Imperator MenuBarFolders.

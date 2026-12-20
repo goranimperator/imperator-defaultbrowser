@@ -71,7 +71,7 @@ struct AboutView: View {
 
             Text(copyright)
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
 
             // Brand book 10.3: the version line's colour, never red, never
             // underlined. A Button, not a Link: a Link turns the pointer into a
