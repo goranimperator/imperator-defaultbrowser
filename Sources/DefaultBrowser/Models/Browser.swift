@@ -21,6 +21,6 @@ struct Browser: Identifiable, Hashable {
     /// macOS 15+. Reading the icon from the unresolved path returns an alias-badged
     /// image, so resolve first.
     var icon: NSImage {
-        NSWorkspace.shared.icon(forFile: url.resolvingSymlinksInPath().path)
+        NSWorkspace.shared.icon(forFile: url.resolvingSymlinksInPath().fileSystemPath)
     }
 }

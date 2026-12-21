@@ -24,7 +24,7 @@ enum DragProbe {
         Browser(
             bundleID: "com.example.probe\($0)",
             name: "Probe \($0)",
-            url: URL(fileURLWithPath: "/Applications/Probe\($0).app")
+            url: URL(filePath: "/Applications/Probe\($0).app", directoryHint: .checkFileSystem)
         )
     }
 
@@ -159,8 +159,8 @@ enum DragProbe {
 
         let saved = (try? JSONDecoder().decode(
             [String].self,
-            from: Data(contentsOf: URL(fileURLWithPath: ProcessInfo.processInfo.environment["IMPERATOR_STATE_DIR"] ?? "/nonexistent")
-                .appendingPathComponent("order.json"))
+            from: Data(contentsOf: URL(filePath: ProcessInfo.processInfo.environment["IMPERATOR_STATE_DIR"] ?? "/nonexistent", directoryHint: .checkFileSystem)
+                .appending(path: "order.json", directoryHint: .checkFileSystem))
         )) ?? []
         report("drag is saved", saved == expected, "order.json holds \(saved.joined(separator: ","))")
 

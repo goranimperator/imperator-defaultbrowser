@@ -7,16 +7,16 @@ enum BrowserOrderStore {
         // A probe points this at a scratch directory so that it exercises the real
         // save and load without touching the order the user has saved.
         if let scratch = ProcessInfo.processInfo.environment["IMPERATOR_STATE_DIR"], !scratch.isEmpty {
-            return URL(fileURLWithPath: scratch, isDirectory: true)
+            return URL(filePath: scratch, directoryHint: .isDirectory)
         }
         let support = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support", isDirectory: true)
-        return support.appendingPathComponent("ImperatorDefaultBrowser", isDirectory: true)
+            ?? URL(filePath: NSHomeDirectory() + "/Library/Application Support", directoryHint: .isDirectory)
+        return support.appending(path: "ImperatorDefaultBrowser", directoryHint: .isDirectory)
     }
 
     private static var file: URL {
-        directory.appendingPathComponent("order.json")
+        directory.appending(path: "order.json", directoryHint: .checkFileSystem)
     }
 
     static func load() -> [String] {

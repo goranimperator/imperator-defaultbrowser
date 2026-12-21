@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Brand book §15.2: the name appears in the process list too.
-        ProcessInfo.processInfo.setValue("Imperator DefaultBrowser", forKey: "processName")
+        ProcessInfo.processInfo.processName = "Imperator DefaultBrowser"
 
         store = Self.makeStore()
 

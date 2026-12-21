@@ -77,7 +77,7 @@ enum BrowserProbe {
         let currentDefault = BrowserService.currentDefaultBundleID()
         for browser in orderedBrowsers() {
             let marker = browser.bundleID == currentDefault ? "*" : "-"
-            print("\(marker)\t\(browser.bundleID)\t\(browser.name)\t\(browser.url.path)")
+            print("\(marker)\t\(browser.bundleID)\t\(browser.name)\t\(browser.url.fileSystemPath)")
         }
     }
 }

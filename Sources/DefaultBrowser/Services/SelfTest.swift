@@ -182,6 +182,6 @@ enum SelfTest {
     }
 
     private static func browser(_ bundleID: String, _ name: String, _ path: String) -> Browser {
-        Browser(bundleID: bundleID, name: name, url: URL(fileURLWithPath: path))
+        Browser(bundleID: bundleID, name: name, url: URL(filePath: path, directoryHint: .checkFileSystem))
     }
 }

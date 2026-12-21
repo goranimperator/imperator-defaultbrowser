@@ -29,14 +29,14 @@ enum BrowserService {
         let workspace = NSWorkspace.shared
         let httpsHandlers = workspace.urlsForApplications(toOpen: httpsProbe)
         let httpHandlers = Set(
-            workspace.urlsForApplications(toOpen: httpProbe).map { $0.standardizedFileURL.path }
+            workspace.urlsForApplications(toOpen: httpProbe).map { $0.standardizedFileURL.fileSystemPath }
         )
 
         var seenBundleIDs = Set<String>()
         var browsers: [Browser] = []
 
         for url in httpsHandlers {
-            let path = url.standardizedFileURL.path
+            let path = url.standardizedFileURL.fileSystemPath
 
             // A browser handles both schemes. Something that only claims https is a
             // link handler, not a browser.
@@ -62,7 +62,7 @@ enum BrowserService {
     /// `--list-handlers-raw`, which gives the discovery test a positive control: the
     /// raw list contains the cache-unpacked browsers that `installedBrowsers()` drops.
     static func rawHTTPSHandlerPaths() -> [String] {
-        NSWorkspace.shared.urlsForApplications(toOpen: httpsProbe).map { $0.path }
+        NSWorkspace.shared.urlsForApplications(toOpen: httpsProbe).map { $0.fileSystemPath }
     }
 
     static func currentDefaultBundleID() -> String? {
@@ -141,7 +141,7 @@ enum BrowserService {
     /// (/Applications/Safari.app) is accepted, so map back to it before setting.
     private static func settableURL(for browser: Browser) -> URL {
         let cryptexPrefix = "/System/Volumes/Preboot/Cryptexes/App"
-        let path = browser.url.standardizedFileURL.path
+        let path = browser.url.standardizedFileURL.fileSystemPath
         guard path.hasPrefix(cryptexPrefix) else { return browser.url }
 
         let candidates = [
@@ -155,7 +155,7 @@ enum BrowserService {
             // application than the one the row represents.
             guard Bundle(path: candidate)?.bundleIdentifier?.lowercased()
                     == browser.bundleID.lowercased() else { continue }
-            return URL(fileURLWithPath: candidate)
+            return URL(filePath: candidate, directoryHint: .checkFileSystem)
         }
 
         return browser.url
@@ -187,7 +187,7 @@ enum BrowserService {
 
     private static func displayName(for url: URL, bundle: Bundle) -> String {
         // Finder's display name gives "Google Chrome" where CFBundleName gives "Chrome".
-        let fileName = FileManager.default.displayName(atPath: url.path)
+        let fileName = FileManager.default.displayName(atPath: url.fileSystemPath)
         if !fileName.isEmpty, fileName != url.lastPathComponent {
             return fileName
         }

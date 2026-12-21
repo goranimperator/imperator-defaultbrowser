@@ -4,10 +4,12 @@ import ServiceManagement
 /// Brand book §7.1: a button has no hover state. Full opacity at all times; the
 /// only feedback is 0.7 while the mouse button is held down.
 struct PressedButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(.primary)
-            .opacity(configuration.isPressed ? 0.7 : 1.0)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1.0) : 0.4)
     }
 }
 

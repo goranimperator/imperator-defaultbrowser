@@ -28,7 +28,7 @@ enum LayoutProbe {
         let browser = Browser(
             bundleID: "com.example.Probe",
             name: "Probe Browser",
-            url: URL(fileURLWithPath: "/Applications/Probe.app")
+            url: URL(filePath: "/Applications/Probe.app", directoryHint: .checkFileSystem)
         )
 
         let row = BrowserRow(browser: browser, isDefault: true, action: {})
@@ -110,7 +110,7 @@ enum LayoutProbe {
                 Browser(
                     bundleID: "com.example.probe\($0)",
                     name: "Probe Browser \($0)",
-                    url: URL(fileURLWithPath: "/Applications/Probe\($0).app")
+                    url: URL(filePath: "/Applications/Probe\($0).app", directoryHint: .checkFileSystem)
                 )
             }
         }
@@ -230,7 +230,7 @@ private struct BrandbookLaunchAtLoginToggle: View {
         HStack(spacing: 8) {
             Text("Open at Login")
                 .font(.caption)
-            Toggle("", isOn: $isEnabled)
+            Toggle("Open at Login", isOn: $isEnabled)
                 .toggleStyle(.switch)
                 .scaleEffect(0.55, anchor: .leading)   // drawn from the label's side (7.2)
                 .tint(AppColors.brand)

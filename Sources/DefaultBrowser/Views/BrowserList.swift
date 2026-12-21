@@ -62,6 +62,10 @@ struct BrowserList: View {
                     .disabled(!store.hasCustomOrder)
             }
         }
+        // A scroll during a drag moves every place a row can land in (book 7.18).
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
+            rowFrames.scrollOffset = y
+        }
     }
 
     /// The store's browsers, each once. `ForEach` needs unique identifiers, and a
