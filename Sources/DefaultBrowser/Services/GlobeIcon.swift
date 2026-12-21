@@ -17,6 +17,10 @@ import AppKit
 /// language mode: a plain `static var` is shared mutable state there, and the
 /// alternative, a lock around a cache only the main thread ever reaches, would
 /// be ceremony around a race that cannot happen.
+///
+/// Drawn rather than an SF Symbol: this is the app's own mark, in the menu bar and the
+/// panel header, and it has to read as this app at a glance (brandbook 8.1). The nearest
+/// symbol, `globe`, would make it look like a network or language setting (D-88, Goran 2026-12-21).
 @MainActor
 enum GlobeIcon {
     private static let boxSize: CGFloat = 24
