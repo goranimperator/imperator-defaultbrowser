@@ -32,11 +32,15 @@ Download the latest zip from
 `Imperator DefaultBrowser.app` to `/Applications`.
 
 The app is signed with a self-signed certificate and is not notarized, so Gatekeeper blocks the
-first launch. Right-click the app and choose **Open**, or clear the quarantine flag:
+first launch. Clear the quarantine flag:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Imperator DefaultBrowser.app"
 ```
+
+Or open the app once and choose **Done**. Then open **System Settings > Privacy & Security**, scroll
+down and choose **Open Anyway**. Right-clicking the app and choosing **Open** no longer gets past
+Gatekeeper.
 
 There is no Dock icon. The app lives in the menu bar behind a globe glyph.
 
